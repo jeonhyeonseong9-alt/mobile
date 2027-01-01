@@ -1,0 +1,12 @@
+{
+	"note": "탐험 조작이 정해지기 전까지 방어전의 교시 보상으로 알을 준다. 모든 수치는 시험값. egg_waves는 알을 주는 교시.",
+	"regions": [
+		{
+			"id": "garden", "name": "마법학교 정원",
+			"sand_base": 20, "sand_per_wave": 4,
+			"egg_waves": [3, 5, 10, 15],
+			"egg_weights": {"common": 70, "rare": 22, "epic": 7, "legendary": 1},
+			"crystal_waves": [5, 10, 15], "crystal_chance": 0.03
+		}
+	]
+}

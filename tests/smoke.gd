@@ -60,8 +60,12 @@ func check_alice(s):
 
 func run():
 	var s = load("res://main.tscn").instantiate()
+	s.save_path = "user://test_smoke.json"
+	for end in ["",".bak"]:
+		DirAccess.remove_absolute(s.save_path+end)
 	root.add_child(s)
 	await process_frame
+	s.enter_battle()
 	check(s.g.cells.size()==31,"cell count")
 	for c in s.g.cells:
 		check(s.g.cell_at(c.x-31,c.y+27)==c.id,"tile bottom left")

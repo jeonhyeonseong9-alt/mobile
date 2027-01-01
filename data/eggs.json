@@ -1,0 +1,18 @@
+{
+	"note": "등급 이름과 확률은 시험값. rarities는 낮은 등급부터 적는다. weights는 가장 낮은 후보 등급의 확률이 가장 높고, 영웅 알부터 최하위 후보를 한 단계씩 뺀다. 가중치 합이 100일 필요는 없다.",
+	"rarities": [
+		{"id": "common", "name": "일반", "color": "#6f8796"},
+		{"id": "rare", "name": "희귀", "color": "#2f7fc4"},
+		{"id": "epic", "name": "영웅", "color": "#8a55c7"},
+		{"id": "legendary", "name": "전설", "color": "#c98a1b"}
+	],
+	"eggs": [
+		{"id": "common", "name": "일반 알", "weights": {"common": 80, "rare": 20}},
+		{"id": "rare", "name": "희귀 알", "weights": {"common": 60, "rare": 30, "epic": 10}},
+		{"id": "epic", "name": "영웅 알", "weights": {"rare": 65, "epic": 28, "legendary": 7}},
+		{"id": "legendary", "name": "전설 알", "weights": {"epic": 75, "legendary": 25}}
+	],
+	"variants": [
+		{"id": "blood", "name": "블러드", "chance": 0.05, "text": "흡혈 · 전투 효과 수치 미정"}
+	]
+}

@@ -4,15 +4,14 @@ signal deployed(unit)
 signal sold(id: int)
 signal action(unit, clip: StringName)
 signal stepped(dt: float)
+signal cleared(wave: int)
 
 # Coordinates in the 540 × 960 design space. The garden and combat share this route.
-# Cost, power, range, interval, ability at this rank. Rank 0 is the summon.
-const BOOK = [
-	[[300,10,151,0.81,"카드 한 장"],[210,18,161,0.72,"강화 카드"],[480,20,170,0.72,"최대 세 적 동시 공격"],[830,31,182,0.65,"회중시계 감속"],[1300,48,194,0.61,"카드 폭발"],[1980,78,205,0.54,"시간 정지"]],
-	[[200,7,121,0.53,"물방울"],[190,12,130,0.49,"강화 물방울"],[420,18,135,0.48,"물방울 폭발"],[710,34,144,0.44,"큰 폭발"],[1240,62,158,0.38,"서리 파동"]]
-]
-const NAMES = ["앨리스","루미"]
-const LIMITS = [3,2]
+const Catalog = preload("res://scripts/catalog.gd")
+# Companions taken into this battle. units[].kind is an index into this list.
+var roster = []
+var mana_rate = 0.0
+var mana_part = 0.0
 # 1 = buildable high ground. Missing rows leave room for the lower road.
 const GRID = [[1,1,0,1,1,1,0],[1,1,1,1,1,1,0],[0,0,0,0,0,0,0],[0,1,1,1,1,1,1],[0,0,1,1,1,0,1],[0,0,0,0,0,0,0],[1,1,1,1,1,1,0],[0,1,1,0,1,1,0]]
 const TILE_W = 64
@@ -51,7 +50,13 @@ var notice = ""
 var until = 0.0
 var serial = 0
 
-func _init():
+func _init(party = null, rate = 0.0):
+	mana_rate = rate
+	if party == null:
+		party = []
+		for id in Catalog.growth().start.companions:
+			party.append(Catalog.battle_unit(id))
+	roster = party
 	for row in range(GRID.size()):
 		for col in range(GRID[row].size()):
 			if raised(row,col):
@@ -128,9 +133,9 @@ func dismiss():
 
 func ready_unit(kind):
 	dismiss()
-	if count(kind) >= LIMITS[kind]:
+	if count(kind) >= roster[kind].limit:
 		message("배치 한도에 도달했어요")
-	elif mana < BOOK[kind][0][0]:
+	elif mana < roster[kind].levels[0].cost:
 		message("마력이 부족해요")
 	else:
 		pick = kind
@@ -138,8 +143,8 @@ func ready_unit(kind):
 func deploy(x,y):
 	if pick < 0 or paused or phase == "won" or phase == "lost":
 		return
-	var cost = BOOK[pick][0][0]
-	if mana < cost or count(pick) >= LIMITS[pick]:
+	var cost = roster[pick].levels[0].cost
+	if mana < cost or count(pick) >= roster[pick].limit:
 		return
 	var id = cell_at(x,y)
 	if id < 0:
@@ -162,10 +167,10 @@ func upgrade():
 	if selected < 0 or paused:
 		return
 	var u = units[selected]
-	var levels = BOOK[u.kind]
+	var levels = roster[u.kind].levels
 	if u.lv+1 >= levels.size():
 		return
-	var cost = levels[u.lv+1][0]
+	var cost = levels[u.lv+1].cost
 	if cost > mana:
 		message("마력 "+str(cost-mana)+" 부족")
 		return
@@ -224,13 +229,15 @@ func spawn():
 func attack(u):
 	if u.cool > 0 and u.clock > 0:
 		return
-	var stats = BOOK[u.kind][u.lv]
+	var stats = roster[u.kind].levels[u.lv]
 	var targets = []
-	var magic = (u.kind == 0 and u.lv >= 3) or (u.kind == 1 and u.lv >= 4)
+	var slow = stats.get("slow",0.0)
+	var stop = stats.get("stop",0.0)
+	var magic = slow > 0 or stop > 0
 	if u.cool > 0 and not magic:
 		return
 	for e in enemies:
-		if e.hp > e.reserved and dist(u.x,u.y,e.x,e.y) <= stats[2]:
+		if e.hp > e.reserved and dist(u.x,u.y,e.x,e.y) <= stats.range:
 			var j = 0
 			while j < targets.size() and targets[j].d > e.d:
 				j += 1
@@ -240,9 +247,8 @@ func attack(u):
 	u.face = -1 if targets[0].x < u.x else 1
 	if magic and u.clock <= 0:
 		for e in targets:
-			if u.lv == 5:
-				e.stop = 1.5
-			e.slow = 2.7
+			e.stop = maxf(e.stop,stop)
+			e.slow = maxf(e.slow,slow)
 		u.clock = 6.0
 		u.cast = 0.76
 		action.emit(u, &"skill")
@@ -250,19 +256,13 @@ func attack(u):
 	if u.cool > 0:
 		return
 	action.emit(u, &"attack")
-	var shots = 1
-	var radius = 0
-	if u.kind == 0 and u.lv >= 2:
-		shots = 3
-	if u.kind == 0 and u.lv >= 4:
-		radius = 56
-	if u.kind == 1 and u.lv >= 2:
-		radius = 48+10*u.lv
+	var shots = int(stats.get("shots",1))
+	var radius = stats.get("radius",0)
 	for i in range(mini(shots,targets.size())):
 		var e = targets[i]
-		e.reserved += stats[1]
-		cards.append({"x":u.x+u.face*26,"y":u.y-21,"aim":e,"kind":u.kind,"power":stats[1],"radius":radius})
-	u.cool = stats[3]
+		e.reserved += stats.power
+		cards.append({"x":u.x+u.face*26,"y":u.y-21,"aim":e,"kind":u.kind,"power":stats.power,"radius":radius})
+	u.cool = stats.interval
 	cues.append("throw")
 
 func damage(e,amount):
@@ -318,6 +318,9 @@ func tick(dt):
 			sparks.remove_at(i)
 	if phase != "play":
 		return
+	mana_part += mana_rate*dt
+	mana += int(mana_part)
+	mana_part -= int(mana_part)
 	spawn_in -= dt
 	if sent < total() and spawn_in <= 0:
 		spawn()
@@ -353,6 +356,7 @@ func tick(dt):
 			enemies.remove_at(i)
 	if enemies.is_empty() and sent == total():
 		cards.clear()
+		var finished = wave
 		for u in units:
 			u.cool = 0
 			u.clock = 0
@@ -367,3 +371,4 @@ func tick(dt):
 			phase = "prepare"
 			message("방어 성공   ·   마력 +"+str(bonus))
 		cues.append("win")
+		cleared.emit(finished)

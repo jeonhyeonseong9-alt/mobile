@@ -1,6 +1,8 @@
 extends "res://scripts/paint.gd"
 
 var g
+# Reward line on the result panel.
+var reward = ""
 
 func _draw():
 	for u in g.units:
@@ -16,11 +18,12 @@ func _draw():
 			panel(x-23,y+24,maxf(1,(1-u.clock/6)*30),3,1,ICE)
 	for c in g.cards:
 		disc(c.x,c.y,13,"#ffe79970")
-		if c.kind == 0:
+		var unit = g.roster[c.kind]
+		if unit.shot == "card":
 			panel(c.x-7,c.y-10,14,20,3,WHITE,"#955531",1.5)
-			diamond(c.x,c.y,5,"#de3c56")
+			diamond(c.x,c.y,5,unit.color)
 		else:
-			disc(c.x,c.y,8,"#347fbc")
+			disc(c.x,c.y,8,unit.color)
 			disc(c.x,c.y,6,ICE)
 			disc(c.x-2,c.y-2,2,WHITE)
 	for s in g.sparks:
@@ -74,7 +77,7 @@ func hud():
 	panel(0,764,540,3,0,GOLD)
 	var hint = "동료를 골라 소환하세요"
 	if g.pick >= 0:
-		hint = "빈 잔디 칸에 "+g.NAMES[g.pick]+" 소환"
+		hint = "빈 잔디 칸에 "+g.roster[g.pick].name+" 소환"
 	elif g.selected >= 0:
 		hint = "‹  명단으로   ·   개별 강화"
 	elif g.phase == "play":
@@ -98,39 +101,28 @@ func hud():
 		var xx = 13+258*i
 		panel(xx,825,256,122,9,"#ffedc7","#d8b67c",2)
 		stroke(xx+12,936,xx+244,936,"#ddc190",1)
-		if g.selected < 0:
-			if i == g.pick:
-				panel(xx+3,828,250,115,9,"#fff7de","#38999f",3)
-			disc(xx+52,884,39,"#485984")
-			ring(xx+52,884,40,"#c29043",2)
-			if i == 0:
-				picture(xx+52,884,80)
-			else:
-				lumi(xx+52,885,1,1,0)
-			txt(g.NAMES[i]+"  "+str(g.count(i))+"/"+str(g.LIMITS[i]),xx+167,855,19,INK)
-			var tag = "카드 마법"
-			if i == 1:
-				tag = "물의 정령"
-			txt(tag,xx+167,882,15,"#7d5747")
-			diamond(xx+138,911,10,"#168ca5")
-			txt(str(g.BOOK[i][0][0]),xx+177,911,19,INK)
+	if g.selected < 0:
+		summon_cards()
+	# The middle binding would cross the second of three cards.
+	if g.selected < 0 and g.roster.size() == 3:
+		return
 	for py in [839,869,900,930]:
 		panel(262,py-4,16,8,4,"#886036")
 		panel(262,py-4,16,5,2,GOLD)
 	if g.selected >= 0:
 		var u = g.units[g.selected]
-		var stats = g.BOOK[u.kind][u.lv]
-		txt(g.NAMES[u.kind]+"   "+str(u.lv)+"강   ·   "+stats[4],141,851,16,INK)
-		var numbers = "공격 "+str(stats[1])+"    사거리 "+str(stats[2])+"    %.2f초" % stats[3]
+		var stats = g.roster[u.kind].levels[u.lv]
+		txt(g.roster[u.kind].name+"   "+str(u.lv)+"강   ·   "+stats.label,141,851,16,INK)
+		var numbers = "공격 "+str(stats.power)+"    사거리 "+str(stats.range)+"    %.2f초" % stats.interval
 		var next = "최대 강화"
 		var cost = "MAX"
 		var can = false
-		if u.lv+1 < g.BOOK[u.kind].size():
-			var after = g.BOOK[u.kind][u.lv+1]
-			next = "다음   "+after[4]
-			numbers = "공격 "+str(stats[1])+"→"+str(after[1])+"   거리 "+str(stats[2])+"→"+str(after[2])
-			cost = str(after[0])
-			can = after[0] <= g.mana
+		if u.lv+1 < g.roster[u.kind].levels.size():
+			var after = g.roster[u.kind].levels[u.lv+1]
+			next = "다음   "+after.label
+			numbers = "공격 "+str(stats.power)+"→"+str(after.power)+"   거리 "+str(stats.range)+"→"+str(after.range)
+			cost = str(after.cost)
+			can = after.cost <= g.mana
 		txt(numbers,141,884,15,"#674436")
 		txt(next,141,915,16,"#216874")
 		panel(279,838,84,95,10,"#874356")
@@ -150,10 +142,39 @@ func hud():
 			diamond(397,904,8,ICE)
 			txt(cost,445,904,21,ICE)
 
+func summon_cards():
+	var n = g.roster.size()
+	for i in n:
+		var unit = g.roster[i]
+		var count = str(g.count(i))+"/"+str(unit.limit)
+		var cost = str(unit.levels[0].cost)
+		if n <= 2:
+			var xx = 13+258*i
+			if i == g.pick:
+				panel(xx+3,828,250,115,9,"#fff7de","#38999f",3)
+			disc(xx+52,884,39,"#485984")
+			ring(xx+52,884,40,"#c29043",2)
+			companion_icon(unit,xx+52,884,80)
+			txt(unit.name+"  "+count,xx+167,855,19,INK)
+			txt(unit.tag,xx+167,882,15,"#7d5747")
+			diamond(xx+138,911,10,"#168ca5")
+			txt(cost,xx+177,911,19,INK)
+		else:
+			var w = 514.0/n
+			var cx = 13+w*(i+0.5)
+			if i == g.pick:
+				panel(cx-w*0.5+4,828,w-8,115,9,"#fff7de","#38999f",3)
+			disc(cx,862,28,"#485984")
+			ring(cx,862,29,"#c29043",2)
+			companion_icon(unit,cx,862,56)
+			txt(unit.name+" "+count,cx,903,14,INK)
+			diamond(cx-22,926,8,"#168ca5")
+			txt(cost,cx+6,926,17,INK)
+
 func overlay():
 	panel(0,0,540,960,0,"#101632ac")
-	panel(39,274,462,370,25,"#131b3a")
-	panel(39,267,462,370,25,INK,GOLD,3)
+	panel(39,274,462,445,25,"#131b3a")
+	panel(39,267,462,445,25,INK,GOLD,3)
 	star(270,269,29,GOLD)
 	if g.paused:
 		txt("일시정지",270,333,30)
@@ -163,6 +184,7 @@ func overlay():
 		button(118,380,304,56,mute_text,false)
 		button(118,454,304,62,"계속하기",true)
 		button(118,537,304,59,"처음부터",false)
+		button(118,618,304,59,"마법학교로",false)
 	else:
 		var title = "정원 방어 실패"
 		if g.phase == "won":
@@ -170,5 +192,7 @@ func overlay():
 		txt(title,270,333,29,GOLD)
 		picture(270,423,117)
 		var result_line = "처치 %d    ·    통과 %d    ·    남은 체력 %d" % [g.kills,g.escaped,g.life]
-		txt(result_line,270,501,18)
+		txt(result_line,270,490,18)
+		txt(reward,270,516,16,ICE)
 		button(117,534,306,65,"다시 도전",true)
+		button(118,618,304,59,"마법학교로",false)

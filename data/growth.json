@@ -1,0 +1,10 @@
+{
+	"note": "모두 시험값. 레벨 비용은 level_cost_base + level_cost_step × 현재 레벨. evolve_cost는 다음 단계로 가는 비용 순서. 공격력 배율은 1 + 레벨 보너스 + 진화 보너스.",
+	"stages": ["기본", "1차", "2차", "3차"],
+	"max_level": [10, 20, 30, 40],
+	"level_cost_base": 20, "level_cost_step": 10,
+	"evolve_cost": [{"sand": 300}, {"sand": 900}, {"sand": 2400}],
+	"power_per_level": 0.03, "power_per_stage": 0.15,
+	"party_size": 4,
+	"start": {"sand": 0, "crystal": 0, "companions": ["alice", "lumi"], "eggs": {"common": 1}}
+}

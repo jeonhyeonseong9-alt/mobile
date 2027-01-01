@@ -9,11 +9,18 @@ const Battle = preload("res://scripts/battle.gd")
 ## 시작 시 전투 배속
 @export_range(1, 2, 1) var starting_speed: int = 1
 
-const ALICE_SCENE = preload("res://assets/alice_rig/Alice.tscn")
+const Profile = preload("res://scripts/profile.gd")
+const Catalog = preload("res://scripts/catalog.gd")
 const RIG_SCALE = 63.0 / 512.0
 var players: Dictionary[int, AnimationPlayer] = {}
 var foreground = preload("res://scripts/foreground.gd").new()
 var g = Battle.new()
+# Tests point this at a scratch file before the scene enters the tree.
+var save_path := "user://save.json"
+var profile
+var region := "garden"
+var earned := {"sand":0,"crystal":0,"eggs":0}
+var hub = preload("res://scripts/hub.gd").new()
 var sound = preload("res://scripts/sound.gd").new()
 
 func _ready():
@@ -22,10 +29,16 @@ func _ready():
 	# The rig's sprites use absolute Z indices 0 through 7.
 	foreground.z_index = 8
 	add_child(foreground)
-	apply_settings()
+	profile = Profile.new(save_path)
+	profile.load_game()
+	new_battle()
+	var layer := CanvasLayer.new()
+	layer.add_child(hub)
+	add_child(layer)
+	hub.setup(self)
 
 func apply_settings():
-	g.mana = starting_mana
+	g.mana = starting_mana+profile.bonuses().start_mana
 	g.wave = starting_wave - 1
 	g.speed = starting_speed
 	foreground.g = g
@@ -33,11 +46,13 @@ func apply_settings():
 	g.sold.connect(_on_sold)
 	g.action.connect(_on_action)
 	g.stepped.connect(_advance_rigs)
+	g.cleared.connect(_on_cleared)
 
 func _on_deployed(u):
-	if u.kind != 0:
+	var scene: String = g.roster[u.kind].get("scene","")
+	if scene == "":
 		return
-	var rig := ALICE_SCENE.instantiate() as Node2D
+	var rig := load(scene).instantiate() as Node2D
 	rig.position = Vector2(u.x, u.y + 14)
 	rig.scale = Vector2.ONE * RIG_SCALE
 	var player: AnimationPlayer = rig.get_node("AnimationPlayer")
@@ -67,8 +82,20 @@ func _advance_rigs(dt: float):
 	for player in players.values():
 		player.advance(dt)
 
+func _on_cleared(wave: int):
+	var gain: Dictionary = profile.grant_wave(region,wave)
+	earned.sand += gain.sand
+	earned.crystal += gain.crystal
+	if gain.egg != "":
+		earned.eggs += 1
+		g.message(Catalog.egg(gain.egg).name+"을 얻었어요")
+	foreground.reward = "획득   모래 %d  ·  알 %d" % [earned.sand,earned.eggs]
+	if earned.crystal > 0:
+		foreground.reward += "  ·  변이의 결정 %d" % earned.crystal
+
 func _process(delta):
-	g.advance(delta)
+	if not hub.visible:
+		g.advance(delta)
 	if not g.muted:
 		for cue in g.cues:
 			sound.play_cue(cue)
@@ -81,6 +108,9 @@ func _notification(what):
 		g.paused = true
 
 func _input(event):
+	# Touches reach the battle directly. Their emulated mouse copies are for the hub buttons.
+	if hub.visible or event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		tap(event.position.x/2.0,event.position.y/2.0)
 	elif event is InputEventScreenTouch and event.index == 0 and event.pressed:
@@ -95,9 +125,24 @@ func restart():
 	for id in players.keys():
 		_on_sold(id)
 	var quiet = g.muted
-	g = Battle.new()
+	new_battle()
 	g.muted = quiet
+
+func new_battle():
+	g = Battle.new(profile.battle_party(),profile.bonuses().mana_per_second)
+	earned = {"sand":0,"crystal":0,"eggs":0}
+	foreground.reward = ""
 	apply_settings()
+
+func enter_battle():
+	restart()
+	hub.hide()
+
+func leave_battle():
+	restart()
+	# Otherwise the same click would continue into the hub.
+	get_viewport().set_input_as_handled()
+	hub.open("home")
 
 func tap(x,y):
 	if x < 0 or x >= 540 or y < 0 or y >= 960:
@@ -107,6 +152,8 @@ func tap(x,y):
 			g.paused = false
 		elif y >= 537 and y <= 600:
 			restart()
+		elif y >= 618 and y <= 681:
+			leave_battle()
 		elif y >= 380 and y <= 442:
 			g.muted = not g.muted
 		elif x > 460 and y < 96:
@@ -115,6 +162,8 @@ func tap(x,y):
 	if g.phase == "won" or g.phase == "lost":
 		if y >= 534 and y <= 607:
 			restart()
+		elif y >= 618 and y <= 681:
+			leave_battle()
 		return
 	if y < 100:
 		if x >= 460:
@@ -138,7 +187,10 @@ func tap(x,y):
 			else:
 				g.upgrade()
 		else:
-			g.ready_unit(0 if x < 270 else 1)
+			var n: int = g.roster.size()
+			var slot := clampi(int((x-13)*maxi(n,2)/514.0),0,maxi(n,2)-1)
+			if slot < n:
+				g.ready_unit(slot)
 		return
 	var index = g.occupant(g.cell_at(x,y))
 	if index >= 0:
@@ -155,7 +207,7 @@ func _draw():
 func paint_game():
 	if g.selected >= 0:
 		var chosen = g.units[g.selected]
-		var reach = g.BOOK[chosen.kind][chosen.lv][2]
+		var reach = g.roster[chosen.kind].levels[chosen.lv].range
 		disc(chosen.x,chosen.y,reach,"#5487e437")
 		ring(chosen.x,chosen.y,reach,"#f6ffffdf",2)
 	for e in g.enemies:
@@ -172,17 +224,21 @@ func paint_game():
 		oval(x+2,y+18,25,7,"#263a4580")
 		oval(x,y+16,19,5,"#ffe897b0")
 		if u.cast > 0:
-			var radius = (1-u.cast/0.8)*g.BOOK[u.kind][u.lv][2]
+			var radius = (1-u.cast/0.8)*g.roster[u.kind].levels[u.lv].range
 			disc(x,y,radius,"#73cfff32")
 			ring(x,y,radius,ICE,2.8)
 			for j in range(12):
 				var theta = j*PI/6
 				stroke(x+radius*cos(theta),y+radius*sin(theta),x+radius*0.86*cos(theta),y+radius*0.86*sin(theta),WHITE,2.4)
-		if u.kind == 1:
+		var unit = g.roster[u.kind]
+		if not unit.has("scene"):
 			var a = g.time*3.6+u.id*1.42
-			var elapsed = g.BOOK[u.kind][u.lv][3]-u.cool
+			var elapsed = unit.levels[u.lv].interval-u.cool
 			var kick = maxf(0,1-elapsed/0.32)*cos(elapsed*6)
-			lumi(x,y-2+sin(a)*2,0.84+kick*0.11,u.face,a)
+			if unit.look == "lumi":
+				lumi(x,y-2+sin(a)*2,0.84+kick*0.11,u.face,a)
+			else:
+				token(x,y-2+sin(a)*2,0.84+kick*0.11,u.face,unit.mark,unit.color)
 
 func slime(e):
 	var x = e.x

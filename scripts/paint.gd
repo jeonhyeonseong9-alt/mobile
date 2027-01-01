@@ -56,9 +56,9 @@ func txt(s,x,y,size,col=WHITE,strong=true):
 	var pos = center-Vector2(f.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x/2.0,0)
 	draw_string(f,pos,s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(col))
 
-func picture(x,y,side,mirror=false):
+func picture(x,y,side,mirror=false,tex=ALICE):
 	draw_set_transform(Vector2(x,y),0.0,Vector2(-1 if mirror else 1,1))
-	draw_texture_rect(ALICE,Rect2(-side/2.0,-side/2.0,side,side),false)
+	draw_texture_rect(tex,Rect2(-side/2.0,-side/2.0,side,side),false)
 	draw_set_transform(Vector2.ZERO)
 
 func backdrop():
@@ -105,3 +105,22 @@ func lumi(x,y,s,face,a):
 	oval(x-6,y-r-3,9,5,"#459451")
 	oval(x+6,y-r-6,7,7,"#a8de6b")
 	diamond(x,y+14,6,GOLD)
+
+# Stand-in for companions without art: a colored token with the first letter of the name.
+func token(x,y,s,face,mark,col):
+	var r = s*22
+	disc(x,y,r+2,INK)
+	disc(x,y,r,col)
+	oval(x-r*0.3,y-r*0.55,r*0.3,r*0.15,"#ffffff90")
+	txt(mark,x+face*2,y+1,int(r*0.95))
+
+# Whole companion inside a square of the given side.
+func companion_icon(unit,x,y,side,stage=0):
+	var portraits = unit.get("portraits",[])
+	if not portraits.is_empty():
+		# Later stages reuse the newest picture that exists.
+		picture(x,y,side,false,load(portraits[mini(stage,portraits.size()-1)]))
+	elif unit.look == "lumi":
+		lumi(x,y+1,side/80.0,1,0)
+	else:
+		token(x,y,side/70.0,0,unit.mark,unit.color)

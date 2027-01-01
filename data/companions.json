@@ -1,0 +1,64 @@
+{
+	"note": "temp가 true인 동료는 기획서의 여우·해골·슬라임 모티브를 쓴 시험용이다. rarity와 수치는 모두 시험값. levels[0]은 소환, 이후는 전투 강화.",
+	"companions": [
+		{
+			"id": "alice", "name": "앨리스", "tag": "카드 마법", "rarity": "rare", "limit": 3,
+			"scene": "res://assets/alice_rig/Alice.tscn", "portraits": ["res://assets/alice.webp"],
+			"shot": "card", "color": "#de3c56",
+			"owned": {"stat": "start_mana", "per_stage": 20},
+			"levels": [
+				{"cost": 300, "power": 10, "range": 151, "interval": 0.81, "label": "카드 한 장"},
+				{"cost": 210, "power": 18, "range": 161, "interval": 0.72, "label": "강화 카드"},
+				{"cost": 480, "power": 20, "range": 170, "interval": 0.72, "label": "최대 세 적 동시 공격", "shots": 3},
+				{"cost": 830, "power": 31, "range": 182, "interval": 0.65, "label": "회중시계 감속", "shots": 3, "slow": 2.7},
+				{"cost": 1300, "power": 48, "range": 194, "interval": 0.61, "label": "카드 폭발", "shots": 3, "radius": 56, "slow": 2.7},
+				{"cost": 1980, "power": 78, "range": 205, "interval": 0.54, "label": "시간 정지", "shots": 3, "radius": 56, "slow": 2.7, "stop": 1.5}
+			]
+		},
+		{
+			"id": "lumi", "name": "루미", "tag": "물의 정령", "rarity": "common", "limit": 2,
+			"look": "lumi", "shot": "orb", "color": "#347fbc",
+			"owned": {"stat": "mana_per_second", "per_stage": 1},
+			"levels": [
+				{"cost": 200, "power": 7, "range": 121, "interval": 0.53, "label": "물방울"},
+				{"cost": 190, "power": 12, "range": 130, "interval": 0.49, "label": "강화 물방울"},
+				{"cost": 420, "power": 18, "range": 135, "interval": 0.48, "label": "물방울 폭발", "radius": 68},
+				{"cost": 710, "power": 34, "range": 144, "interval": 0.44, "label": "큰 폭발", "radius": 78},
+				{"cost": 1240, "power": 62, "range": 158, "interval": 0.38, "label": "서리 파동", "radius": 88, "slow": 2.7}
+			]
+		},
+		{
+			"id": "slime", "name": "슬라임 수인", "tag": "임시 · 범위", "rarity": "common", "limit": 2, "temp": true,
+			"look": "token", "mark": "슬", "shot": "orb", "color": "#4f9a5b",
+			"owned": {"stat": "start_mana", "per_stage": 10},
+			"levels": [
+				{"cost": 220, "power": 9, "range": 112, "interval": 0.75, "label": "젤리 방울", "radius": 40},
+				{"cost": 200, "power": 15, "range": 118, "interval": 0.72, "label": "강화 방울", "radius": 46},
+				{"cost": 430, "power": 27, "range": 126, "interval": 0.7, "label": "넓은 방울", "radius": 62},
+				{"cost": 760, "power": 48, "range": 134, "interval": 0.66, "label": "끈끈한 파동", "radius": 70, "slow": 2.0}
+			]
+		},
+		{
+			"id": "fox", "name": "여우 수인", "tag": "임시 · 연속", "rarity": "epic", "limit": 2, "temp": true,
+			"look": "token", "mark": "여", "shot": "orb", "color": "#d9772f",
+			"owned": {"stat": "power", "per_stage": 1},
+			"levels": [
+				{"cost": 340, "power": 9, "range": 140, "interval": 0.5, "label": "여우불"},
+				{"cost": 260, "power": 16, "range": 150, "interval": 0.46, "label": "강화 여우불"},
+				{"cost": 560, "power": 22, "range": 160, "interval": 0.44, "label": "쌍여우불", "shots": 2},
+				{"cost": 980, "power": 40, "range": 172, "interval": 0.4, "label": "여우불 셋", "shots": 3}
+			]
+		},
+		{
+			"id": "skeleton", "name": "해골 수인", "tag": "임시 · 강타", "rarity": "legendary", "limit": 1, "temp": true,
+			"look": "token", "mark": "해", "shot": "orb", "color": "#76698f",
+			"owned": {"stat": "power", "per_stage": 2},
+			"levels": [
+				{"cost": 420, "power": 34, "range": 165, "interval": 1.3, "label": "뼈 창"},
+				{"cost": 320, "power": 60, "range": 176, "interval": 1.24, "label": "강화 뼈 창"},
+				{"cost": 700, "power": 105, "range": 190, "interval": 1.18, "label": "뼈 파편", "radius": 50},
+				{"cost": 1200, "power": 190, "range": 205, "interval": 1.1, "label": "망자의 종", "radius": 60, "stop": 0.8}
+			]
+		}
+	]
+}
