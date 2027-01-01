@@ -2,7 +2,7 @@
 
 ## 작업 시작
 
-1. 사용자 최신 지시를 우선한다. 이 저장소에서 **PC 터미널 Codex는 구현**, **ChatGPT 대화에서 GitHub로 작업하는 Codex는 기획·아트**를 맡는다. 역할은 작업 환경으로 판단한다. PC에서 이 대화의 인계문을 받더라도 구현 담당이다.
+1. 사용자 최신 지시를 우선한다. 이 저장소에서 **PC의 Claude Code는 구현**, **ChatGPT는 기획·아트**를 맡는다.
 2. 작업 전 최신 main과 로컬 변경을 확인한다. 터미널은 `git status --short --branch`, `git fetch origin` 후 로컬 작업을 보존하며 동기화한다. 깨끗한 main에서는 `git pull --ff-only`를 쓸 수 있다. 작업 중인 다른 사람의 변경을 초기화하거나 덮어쓰지 않는다.
 3. [기획서](docs/GAME_DESIGN.md), [아트 인계](docs/ART.md), [구현 기록](docs/NEXT.md)을 모두 읽고 진행 중인 작업과 대상 경로를 대조한다. 기획 확정 사항과 시험용 수치를 구분한다.
 
@@ -11,7 +11,7 @@
 | 담당 | 작업 | 단독 편집 경로 |
 |---|---|---|
 | 채팅 | 규칙·밸런스 설계, 캐릭터·맵·UI 원화, 리깅, 애니메이션, 단독 미리보기 | AGENTS.md, docs/GAME_DESIGN.md, docs/ART.md, assets/**, tests/alice_rig.gd와 해당 .uid, tests/art/** |
-| PC 터미널 | 플레이 로직, UI 동작과 배치, 전투 장면 연결, 저장, 빌드, 최적화, 통합 테스트 | docs/NEXT.md, README.md, project.godot, main.tscn, scripts/**, scenes/**, data/**, tools/**, .NET 프로젝트, 위 아트 테스트를 제외한 tests/** 및 나머지 경로 |
+| Claude Code | 플레이 로직, UI 동작과 배치, 전투 장면 연결, 저장, 빌드, 최적화, 통합 테스트 | CLAUDE.md, docs/NEXT.md, README.md, project.godot, main.tscn, scripts/**, scenes/**, data/**, tools/**, .NET 프로젝트, 위 아트 테스트를 제외한 tests/** 및 나머지 경로 |
 
 - 읽기와 테스트는 양쪽 모두 가능하다. .import와 .uid는 원본 담당자가 관리한다. 자동 생성된 타 담당 파일을 커밋하지 않는다. .godot/ 캐시는 공유하지 않는다.
 - 예를 들어 채팅은 assets/alice_rig/Alice.tscn의 자세와 클립을 만든다. PC는 이를 인스턴스화해 위치, 방향, 공격 시점, 배속과 수명을 제어한다. 추가 동작은 scripts/나 scenes/에서 연결한다. 원본 장면을 복사해 따로 관리하지 않는다.
