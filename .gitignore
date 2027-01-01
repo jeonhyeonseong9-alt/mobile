@@ -1,0 +1,13 @@
+.godot/
+.import/
+build/
+export/
+export_credentials.cfg
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p12
+*.pck
+.env*
+.DS_Store
