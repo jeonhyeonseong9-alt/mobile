@@ -53,6 +53,8 @@ func _on_deployed(u):
 	if scene == "":
 		return
 	var rig := load(scene).instantiate() as Node2D
+	for part: Sprite2D in rig.find_children("*","Sprite2D",true,false):
+		part.texture = smooth(part.texture)
 	rig.position = Vector2(u.x, u.y + 14)
 	rig.scale = Vector2.ONE * RIG_SCALE
 	var player: AnimationPlayer = rig.get_node("AnimationPlayer")

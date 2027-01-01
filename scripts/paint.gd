@@ -13,6 +13,8 @@ var bold = SystemFont.new()
 var panels = {}
 
 func _ready():
+	# Large art is drawn small, so average its pixels instead of skipping them.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	regular.font_names = PackedStringArray(["Malgun Gothic","Noto Sans CJK KR","Noto Sans KR","Apple SD Gothic Neo","sans-serif"])
 	bold.font_names = regular.font_names
 	bold.font_weight = 700
@@ -52,9 +54,14 @@ func poly(coords,col):
 
 func txt(s,x,y,size,col=WHITE,strong=true):
 	var f = bold if strong else regular
-	var center = Vector2(x,y+(f.get_ascent(size)-f.get_descent(size))*0.5)
-	var pos = center-Vector2(f.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x/2.0,0)
-	draw_string(f,pos,s,HORIZONTAL_ALIGNMENT_LEFT,-1,size,Color(col))
+	# Rasterize at the size seen on screen. Enlarging small glyphs with the node scale blurs them.
+	var zoom = maxf(1,absf(get_global_transform().get_scale().x))
+	var px = roundi(size*zoom)
+	var width = f.get_string_size(s,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+	var base = (f.get_ascent(px)-f.get_descent(px))*0.5
+	draw_set_transform(Vector2(x,y),0,Vector2.ONE/zoom)
+	draw_string(f,Vector2(-width*0.5,base),s,HORIZONTAL_ALIGNMENT_LEFT,-1,px,Color(col))
+	draw_set_transform(Vector2.ZERO)
 
 func picture(x,y,side,mirror=false,tex=ALICE):
 	draw_set_transform(Vector2(x,y),0.0,Vector2(-1 if mirror else 1,1))
@@ -124,3 +131,15 @@ func companion_icon(unit,x,y,side,stage=0):
 		lumi(x,y+1,side/80.0,1,0)
 	else:
 		token(x,y,side/70.0,0,unit.mark,unit.color)
+
+# Same picture with mipmaps, for art imported without them.
+static var smooth_cache := {}
+static func smooth(tex: Texture2D) -> Texture2D:
+	if not smooth_cache.has(tex):
+		var image := tex.get_image()
+		if not image.has_mipmaps():
+			# Transparent pixels are black; give them the edge color so outlines stay clean.
+			image.fix_alpha_edges()
+			image.generate_mipmaps()
+		smooth_cache[tex] = ImageTexture.create_from_image(image)
+	return smooth_cache[tex]
