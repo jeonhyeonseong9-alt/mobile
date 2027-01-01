@@ -100,9 +100,6 @@ func terraces(g):
 			panel(x+62,y,2,56,0,"#557c38")
 		if not g.raised(r+1,k):
 			panel(x,y+52,64,4,0,"#638c39")
-		var dx = x+9+(k*11+r*21)%42
-		var dy = y+10+(k*29+r*11)%34
-		poly([dx,dy,dx-3,dy-5,dx+1,dy-2,dx+4,dy-6,dx+3,dy],glint)
 	# Recessed fountain, flower beds and lily pond in non-playable pockets.
 	fountain(206,220)
 	fountain(270,619)

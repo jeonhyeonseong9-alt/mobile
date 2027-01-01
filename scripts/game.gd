@@ -1,12 +1,26 @@
 extends "res://scripts/paint.gd"
 
 const Battle = preload("res://scripts/battle.gd")
+@export_group("전투 테스트")
+## 새 전투에서 사용할 마력. 앨리스 소환에 최소 300이 필요합니다.
+@export_range(300, 9999, 10) var starting_mana: int = 520
+## 시작할 교시. 처음부터 플레이하려면 1로 설정하세요.
+@export_range(1, 15, 1) var starting_wave: int = 1
+## 시작 시 전투 배속
+@export_range(1, 2, 1) var starting_speed: int = 1
+
 var g = Battle.new()
 var sound = preload("res://scripts/sound.gd").new()
 
 func _ready():
 	super()
 	add_child(sound)
+	apply_settings()
+
+func apply_settings():
+	g.mana = starting_mana
+	g.wave = starting_wave - 1
+	g.speed = starting_speed
 
 func _process(delta):
 	g.advance(delta)
@@ -35,6 +49,7 @@ func restart():
 	var quiet = g.muted
 	g = Battle.new()
 	g.muted = quiet
+	apply_settings()
 
 func tap(x,y):
 	if x < 0 or x >= 540 or y < 0 or y >= 960:
@@ -90,14 +105,6 @@ func _draw():
 	paint_game()
 
 func paint_game():
-	if g.pick >= 0:
-		for c in g.cells:
-			if g.occupant(c.id) < 0:
-				var px = c.x
-				var py = c.y
-				var alpha = 3.5+0.8*sin(g.time*3)
-				stroke(px-alpha,py,px+alpha,py,"#fbffdebb",1.8)
-				stroke(px,py-alpha,px,py+alpha,"#fbffdebb",1.8)
 	if g.selected >= 0:
 		var chosen = g.units[g.selected]
 		var reach = g.BOOK[chosen.kind][chosen.lv][2]

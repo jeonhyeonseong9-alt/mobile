@@ -105,5 +105,10 @@ func run():
 				break
 		check((win and g.phase=="won") or (not win and g.phase=="lost"),"full playthrough")
 		print(g.phase," wave ",g.wave+1," kills ",g.kills," HP ",g.life)
+	s.starting_mana = 4200
+	s.starting_wave = 5
+	s.starting_speed = 2
+	s.restart()
+	check(s.g.mana == 4200 and s.g.wave == 4 and s.g.speed == 2, "inspector settings")
 	print("Failures ",failures)
 	quit(1 if failures else 0)
