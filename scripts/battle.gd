@@ -1,16 +1,17 @@
 extends RefCounted
 
 # Coordinates in the 540 × 960 design space. The garden and combat share this route.
-const PADS = [[155,283], [330,283], [210,453], [382,453], [155,616], [330,616]]
-const COUNTS = [7, 10, 15]
-const HEALTH = [18, 52, 51]
-const SPEED = [81, 98, 108]
-const SPAWN_GAP = [1.23, 1.03, 0.86]
-const REACH = 177.0
-const SKILL_PERIOD = 5.5
-const SLOW_TIME = 2.6
-const STEP = 1.0 / 60.0
-
+# Cost, power, range, interval, ability at this rank. Rank 0 is the summon.
+const BOOK = [
+	[[300,10,151,0.81,"카드 한 장"],[210,18,161,0.72,"강화 카드"],[480,20,170,0.72,"최대 세 적 동시 공격"],[830,31,182,0.65,"회중시계 감속"],[1300,48,194,0.61,"카드 폭발"],[1980,78,205,0.54,"시간 정지"]],
+	[[200,7,121,0.53,"물방울"],[190,12,130,0.49,"강화 물방울"],[420,18,135,0.48,"물방울 폭발"],[710,34,144,0.44,"큰 폭발"],[1240,62,158,0.38,"서리 파동"]]
+]
+const NAMES = ["앨리스","루미"]
+const LIMITS = [3,2]
+const BEDS = [[67,264,356,306],[177,435,469,475],[68,603,334,637]]
+const HEALTH = [15,28,45,69,88,120,159,210,262,318,396,475,570,680,825]
+const MAX_LIFE = 5
+const STEP = 1.0/60.0
 var road = []
 var length_px = 0.0
 var enemies = []
@@ -20,46 +21,39 @@ var cues = []
 var phase = "prepare"
 var paused = false
 var muted = false
-var slot = 0
 var wave = 0
-const MAX_LIFE = 3
 var life = MAX_LIFE
 var kills = 0
 var escaped = 0
 var sent = 0
 var speed = 1
-var power = 10
-var interval = 0.52
-var reach = REACH
-var splash = false
 var time = 0.0
 var spawn_in = 0.0
-var charge = 0.0
-var reload = 0.0
-var pulse = 0.0
 var hurt = 0.0
-var facing = 1
 var reserve = 0.0
-var placed = false
-var moving = false
-var can_move = true
-var inspected = false
-var upgrades = []
+var units = []
+var mana = 520
+var pick = 0
+var selected = -1
+var sale = false
+var notice = ""
+var until = 0.0
+var serial = 0
 
 func _init():
 	point(78, 199)
-	point(399, 199)
-	bend(399, 252, -90, 90)
-	point(452, 314)
-	bend(399, 314, 0, 90)
-	point(141, 367)
-	bend(141, 420, -90, -90)
-	point(88, 483)
-	bend(141, 483, 180, -90)
-	point(399, 536)
-	bend(399, 589, -90, 90)
-	point(452, 643)
-	bend(399, 643, 0, 90)
+	point(385, 199)
+	bend(385, 252, -90, 90)
+	point(438, 314)
+	bend(385, 314, 0, 90)
+	point(154, 367)
+	bend(154, 420, -90, -90)
+	point(101, 483)
+	bend(154, 483, 180, -90)
+	point(366, 536)
+	bend(366, 589, -90, 90)
+	point(419, 643)
+	bend(366, 643, 0, 90)
 	point(81, 696)
 
 func point(x, y):
@@ -85,115 +79,175 @@ func locate(e):
 	e.x = a.x + (b.x-a.x)*t
 	e.y = a.y + (b.y-a.y)*t
 
-func deploy(index):
-	if phase == "play" and moving and can_move and not paused and index >= 0 and index < PADS.size():
-		if slot != index:
-			slot = index
-			can_move = false
-			pulse = 0.0
-			inspected = false
-			cues.append("place")
-		moving = false
-	elif phase == "prepare" and not paused and index >= 0 and index < PADS.size():
-		slot = index
-		placed = true
-		facing = 1
-		cues.append("place")
+func count(kind):
+	var n = 0
+	for u in units:
+		if u.kind == kind:
+			n += 1
+	return n
+
+func message(s):
+	notice = s
+	until = time+1.6
+
+func dismiss():
+	selected = -1
+	pick = -1
+	sale = false
+	until = 0
+
+func ready_unit(kind):
+	dismiss()
+	if count(kind) >= LIMITS[kind]:
+		message("배치 한도에 도달했어요")
+	elif mana < BOOK[kind][0][0]:
+		message("마력이 부족해요")
+	else:
+		pick = kind
+
+func deploy(x,y):
+	if pick < 0 or paused or phase == "won" or phase == "lost":
+		return
+	var cost = BOOK[pick][0][0]
+	if mana < cost or count(pick) >= LIMITS[pick]:
+		return
+	var valid = false
+	for b in BEDS:
+		if x >= b[0]-16 and x <= b[2]+16 and y >= b[1]-16 and y <= b[3]+16:
+			x = clampf(x,b[0],b[2])
+			y = clampf(y,b[1],b[3])
+			valid = true
+	if not valid:
+		message("빛나는 잔디 위를 눌러 주세요")
+		return
+	for u in units:
+		if dist(x,y,u.x,u.y) < 78:
+			message("다른 동료와 조금 더 떨어뜨려 주세요")
+			return
+	mana -= cost
+	serial += 1
+	units.append({"x":x,"y":y,"kind":pick,"id":serial,"lv":0,"spent":cost,"cool":0.0,"clock":0.0,"cast":0.0,"face":1,"flash":0.45})
+	dismiss()
+	selected = units.size()-1
+	cues.append("place")
+
+func upgrade():
+	if selected < 0 or paused:
+		return
+	var u = units[selected]
+	var levels = BOOK[u.kind]
+	if u.lv+1 >= levels.size():
+		return
+	var cost = levels[u.lv+1][0]
+	if cost > mana:
+		message("마력 "+str(cost-mana)+" 부족")
+		return
+	mana -= cost
+	u.spent += cost
+	u.lv += 1
+	u.flash = 0.55
+	until = 0
+	cues.append("skill")
+
+func refund(u):
+	return int(u.spent*0.7)
+
+func sell():
+	if selected < 0 or paused:
+		return
+	if not sale:
+		sale = true
+		return
+	mana += refund(units[selected])
+	units.remove_at(selected)
+	dismiss()
+	cues.append("place")
+
+func total():
+	return 6+wave
 
 func start():
 	if phase != "prepare" or paused:
 		return
-	placed = true
+	if units.is_empty():
+		message("먼저 동료를 배치하세요")
+		return
+	dismiss()
 	phase = "play"
-	can_move = true
-	moving = false
 	sent = 0
 	spawn_in = 0.0
-	reload = 0.0
-	charge = 0.0
-	inspected = false
 	cues.append("start")
 
-func choose(index):
-	if phase != "reward" or paused or index < 0 or index > 1:
-		return
-	if wave == 0:
-		if index == 0:
-			power += 7
-			upgrades.append("강화 카드")
-		else:
-			splash = true
-			upgrades.append("별빛 폭발")
-	else:
-		if index == 0:
-			interval *= 0.72
-			upgrades.append("속사")
-		else:
-			reach += 56
-			upgrades.append("먼 시야")
-	wave += 1
-	phase = "prepare"
-	charge = 0.0
-	sent = 0
-	cues.append("place")
-
 func spawn():
-	var boss = wave == 2 and sent == COUNTS[wave]-1
+	var boss = (wave+1)%5 == 0 and sent == total()-1
 	var hp = HEALTH[wave]
-	var pace = SPEED[wave]
+	var pace = 83+wave*3
 	if boss:
-		hp = 210
-		pace = 69
-	var e = {"x":78.0,"y":199.0,"hp":hp,"maxhp":hp,"speed":pace,"d":0.0,"seg":1,
-			"slow":0.0,"hit":0.0,"boss":boss,"id":sent,"reserved":0}
-	enemies.append(e)
+		hp *= 4
+		pace *= 0.62
+	elif sent%4 == 3:
+		pace *= 1.32
+		hp = int(hp*0.78)
+	serial += 1
+	enemies.append({"x":78.0,"y":199.0,"hp":hp,"maxhp":hp,"speed":pace,"d":0.0,"seg":1,"slow":0.0,"stop":0.0,"hit":0.0,"boss":boss,"id":serial,"reserved":0})
 	sent += 1
-	spawn_in += SPAWN_GAP[wave]
+	spawn_in += 1.04-wave*0.029
 
-func can_reach(e):
-	var p = PADS[slot]
-	return dist(p[0],p[1],e.x,e.y) <= reach
-
-# Prefer enemies closest to the exit. Don't waste a shot if a lethal card is in flight.
-func target():
-	var best = null
+func attack(u):
+	if u.cool > 0 and u.clock > 0:
+		return
+	var stats = BOOK[u.kind][u.lv]
+	var targets = []
+	var magic = (u.kind == 0 and u.lv >= 3) or (u.kind == 1 and u.lv >= 4)
+	if u.cool > 0 and not magic:
+		return
 	for e in enemies:
-		if e.hp > e.reserved and can_reach(e):
-			if best == null or e.d > best.d:
-				best = e
-	return best
-
-func attack():
-	if reload > 0.0 and charge > 0.0:
+		if e.hp > e.reserved and dist(u.x,u.y,e.x,e.y) <= stats[2]:
+			var j = 0
+			while j < targets.size() and targets[j].d > e.d:
+				j += 1
+			targets.insert(j,e)
+	if targets.is_empty():
 		return
-	var aim = target()
-	if aim == null:
-		return
-	if charge <= 0.0:
-		for e in enemies:
-			if can_reach(e):
-				e.slow = SLOW_TIME
-		charge = SKILL_PERIOD
-		pulse = 0.72
+	if magic and u.clock <= 0:
+		for e in targets:
+			if u.lv == 5:
+				e.stop = 1.5
+			e.slow = 2.7
+		u.clock = 6.0
+		u.cast = 0.76
 		cues.append("skill")
-	if reload <= 0.0:
-		var p = PADS[slot]
-		facing = 1
-		if aim.x < p[0]:
-			facing = -1
-		cards.append({"x":p[0]+facing*30, "y":p[1]-16, "aim":aim})
-		aim.reserved += power
-		reload = interval
-		cues.append("throw")
+	if u.cool > 0:
+		return
+	u.face = 1
+	if targets[0].x < u.x:
+		u.face = -1
+	var shots = 1
+	var radius = 0
+	if u.kind == 0 and u.lv >= 2:
+		shots = 3
+	if u.kind == 0 and u.lv >= 4:
+		radius = 56
+	if u.kind == 1 and u.lv >= 2:
+		radius = 48+10*u.lv
+	for i in range(mini(shots,targets.size())):
+		var e = targets[i]
+		e.reserved += stats[1]
+		cards.append({"x":u.x+u.face*26,"y":u.y-21,"aim":e,"kind":u.kind,"power":stats[1],"radius":radius})
+	u.cool = stats[3]
+	cues.append("throw")
 
-func damage(e, amount):
+func damage(e,amount):
 	if e.hp <= 0:
 		return
 	e.hp -= amount
-	e.hit = 0.16
-	sparks.append({"x":e.x, "y":e.y-18, "age":0.0, "value":amount})
+	e.hit = 0.14
+	sparks.append({"x":e.x,"y":e.y-20,"age":0.0,"value":amount})
 	if e.hp <= 0:
 		kills += 1
+		mana += 18+wave*2
+		if e.boss:
+			mana += 160
 		cues.append("pop")
 
 func fly(dt):
@@ -205,20 +259,19 @@ func fly(dt):
 			continue
 		var d = dist(c.x,c.y,e.x,e.y)
 		if d <= 650*dt+6:
-			e.reserved -= power
-			damage(e,power)
-			if splash:
+			e.reserved -= c.power
+			damage(e,c.power)
+			if c.radius > 0:
 				for other in enemies:
-					if other.id != e.id and dist(e.x,e.y,other.x,other.y) < 112:
-						damage(other,7)
+					if other.id != e.id and dist(e.x,e.y,other.x,other.y) <= c.radius:
+						damage(other,int(c.power*0.58))
 			cards.remove_at(i)
 		else:
 			c.x += (e.x-c.x)*650*dt/d
 			c.y += (e.y-c.y)*650*dt/d
 
-# Keep game time independent of device frame rate and playback speed.
 func advance(seconds):
-	if paused or moving:
+	if paused:
 		return
 	reserve += minf(seconds,0.25)*speed
 	while reserve >= STEP:
@@ -227,25 +280,27 @@ func advance(seconds):
 
 func tick(dt):
 	time += dt
-	pulse = maxf(0,pulse-dt)
 	hurt = maxf(0,hurt-dt)
+	for u in units:
+		u.flash = maxf(0,u.flash-dt)
 	for i in range(sparks.size()-1,-1,-1):
 		sparks[i].age += dt
-		if sparks[i].age >= 0.47:
+		if sparks[i].age >= 0.43:
 			sparks.remove_at(i)
 	if phase != "play":
 		return
-	reload = maxf(0,reload-dt)
-	charge = maxf(0,charge-dt)
 	spawn_in -= dt
-	if sent < COUNTS[wave] and spawn_in <= 0:
+	if sent < total() and spawn_in <= 0:
 		spawn()
 	for e in enemies:
 		e.hit = maxf(0,e.hit-dt)
 		var pace = e.speed
 		if e.slow > 0:
 			pace *= 0.36
+		if e.stop > 0:
+			pace = 0
 		e.slow = maxf(0,e.slow-dt)
+		e.stop = maxf(0,e.stop-dt)
 		e.d += pace*dt
 		locate(e)
 		if e.d >= length_px:
@@ -258,15 +313,28 @@ func tick(dt):
 		phase = "lost"
 		cards.clear()
 		return
-	attack()
+	for u in units:
+		u.cool = maxf(0,u.cool-dt)
+		u.clock = maxf(0,u.clock-dt)
+		u.cast = maxf(0,u.cast-dt)
+		attack(u)
 	fly(dt)
 	for i in range(enemies.size()-1,-1,-1):
 		if enemies[i].hp <= 0:
 			enemies.remove_at(i)
-	if enemies.is_empty() and sent == COUNTS[wave]:
+	if enemies.is_empty() and sent == total():
 		cards.clear()
-		pulse = 0.0
-		phase = "reward"
-		if wave == COUNTS.size()-1:
+		for u in units:
+			u.cool = 0
+			u.clock = 0
+			u.cast = 0
+		if wave == HEALTH.size()-1:
 			phase = "won"
+		else:
+			var bonus = 140+wave*22
+			mana += bonus
+			wave += 1
+			sent = 0
+			phase = "prepare"
+			message("방어 성공   ·   마력 +"+str(bonus))
 		cues.append("win")

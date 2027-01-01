@@ -29,7 +29,7 @@ func _input(event):
 		if event.keycode == KEY_ESCAPE:
 			tap(493,52)
 		if event.keycode == KEY_SPACE:
-			tap(420,884)
+			tap(414,796)
 
 func restart():
 	var quiet = g.muted
@@ -40,114 +40,162 @@ func tap(x,y):
 	if x < 0 or x >= 540 or y < 0 or y >= 960:
 		return
 	if g.paused:
-		if y >= 454 and y <= 519 and x >= 118 and x <= 422:
+		if y >= 454 and y <= 519:
 			g.paused = false
-		elif y >= 537 and y <= 600 and x >= 118 and x <= 422:
+		elif y >= 537 and y <= 600:
 			restart()
-		elif y >= 380 and y <= 442 and x >= 118 and x <= 422:
+		elif y >= 380 and y <= 442:
 			g.muted = not g.muted
 		elif x > 460 and y < 96:
 			g.paused = false
 		return
-	if g.phase == "reward":
-		if y >= 393 and y <= 578:
-			if x >= 63 and x <= 261:
-				g.choose(0)
-			elif x >= 279 and x <= 477:
-				g.choose(1)
-		return
 	if g.phase == "won" or g.phase == "lost":
-		if y >= 534 and y <= 607 and x >= 117 and x <= 423:
+		if y >= 534 and y <= 607:
 			restart()
 		return
-	if y < 96:
+	if y < 100:
 		if x >= 460:
 			g.paused = true
-		elif x >= 380:
+		elif x >= 384:
 			g.speed = 3-g.speed
 		return
-	if y > 818 and y < 943:
-		if x > 302 and x < 523:
-			if g.phase == "prepare":
+	if y >= 765:
+		if y < 824:
+			if x >= 326 and g.phase == "prepare":
 				g.start()
-			elif g.can_move:
-				g.moving = not g.moving
+			elif g.selected >= 0 or g.pick >= 0:
+				g.dismiss()
+		elif g.selected >= 0:
+			if x < 246:
+				g.dismiss()
+			elif x < 362:
+				g.sell()
+			elif g.sale:
+				g.sale = false
 			else:
-				g.inspected = not g.inspected
-		elif x <= 302:
-			g.inspected = not g.inspected
+				g.upgrade()
+		else:
+			g.ready_unit(0 if x < 270 else 1)
 		return
-	for i in range(g.PADS.size()):
-		var p = g.PADS[i]
-		if g.dist(x,y,p[0],p[1]) < 54:
-			if g.phase == "prepare" or g.moving:
-				g.deploy(i)
-			elif g.slot == i:
-				g.inspected = not g.inspected
+	for i in range(g.units.size()):
+		var u = g.units[i]
+		if g.dist(x,y,u.x,u.y-5) < 37:
+			g.dismiss()
+			g.selected = i
 			return
+	if g.pick >= 0:
+		g.deploy(x,y)
+	else:
+		g.dismiss()
 
 func _draw():
 	paint_game()
 
 func paint_game():
-	var p = g.PADS[g.slot]
-	var x = p[0]
-	var y = p[1]
-	if g.phase == "prepare" or g.inspected or g.moving:
-		disc(x,y,g.reach,"#5bd5ff2d")
-		ring(x,y,g.reach,"#f8fffbaa",2.2)
-		ring(x,y,g.reach-3,"#4bafc8ad",1.4)
-	if g.phase == "prepare" or g.moving:
-		for i in range(g.PADS.size()):
-			if i != g.slot:
-				var pad = g.PADS[i]
-				platform(pad[0],pad[1])
-	if g.pulse > 0:
-		var radius = (1-g.pulse/0.75)*g.reach
-		disc(x,y,radius,"#97f9ff33")
-		ring(x,y,radius,ICE,3)
-		ring(x,y,radius*0.93,"#f6fffe",1.5)
-		for i in range(12):
-			var a = i*PI/6
-			stroke(x+cos(a)*radius*0.83,y+sin(a)*radius*0.83,x+cos(a)*radius*0.92,y+sin(a)*radius*0.92,WHITE,3)
+	if g.pick >= 0:
+		for b in g.BEDS:
+			panel(b[0]-13,b[1]-13,b[2]-b[0]+26,b[3]-b[1]+26,16,"#ddffc036","#fff8bd",2)
+			for j in range(4):
+				var px = b[0]+15+j*(b[2]-b[0]-30)/3
+				var py = (b[1]+b[3])*0.5
+				var free = true
+				for u in g.units:
+					if g.dist(u.x,u.y,px,py)<78:
+						free = false
+				if free:
+					disc(px,py,13,"#226a5899")
+					panel(px-7,py-1.5,14,3,1,WHITE)
+					panel(px-1.5,py-7,3,14,1,WHITE)
+	if g.selected >= 0:
+		var chosen = g.units[g.selected]
+		var reach = g.BOOK[chosen.kind][chosen.lv][2]
+		disc(chosen.x,chosen.y,reach,"#5487e437")
+		ring(chosen.x,chosen.y,reach,"#f6ffffdf",2)
+	for u in g.units:
+		var x = u.x
+		var y = u.y
+		var a = g.time*3.6+u.id*1.42
+		var elapsed = g.BOOK[u.kind][u.lv][3]-u.cool
+		var kick = maxf(0,1-elapsed/0.32)*cos(elapsed*6)
+		var casting = sin(u.cast*PI/0.76)
+		oval(x,y+23,31,9,"#29385461")
+		if u.cast > 0:
+			var radius = (1-u.cast/0.8)*g.BOOK[u.kind][u.lv][2]
+			disc(x,y,radius,"#73cfff32")
+			ring(x,y,radius,ICE,2.8)
+			for j in range(12):
+				var theta = j*PI/6
+				stroke(x+radius*cos(theta),y+radius*sin(theta),x+radius*0.86*cos(theta),y+radius*0.86*sin(theta),WHITE,2.4)
+		if u.kind == 0:
+			alice_pose(x,y,u.face,a,kick,casting)
+		else:
+			lumi(x,y-4+sin(a)*4,1+kick*0.13,u.face,a)
+		if u.flash > 0:
+			for j in range(5):
+				diamond(x+cos(j*1.23)*32,y-50+u.flash*100+sin(j*1.2)*10,6,GOLD)
+		panel(x-14,y+21,28,17,8,INK,GOLD,1)
+		txt(str(u.lv),x,y+29,12)
+		if u.clock > 0:
+			panel(x-15,y+38,30,3,1,INK)
+			panel(x-15,y+38,maxf(1,(1-u.clock/6)*30),3,1,ICE)
 	for e in g.enemies:
 		slime(e)
-	oval(x,y+30,40,11,"#32497660")
-	oval(x,y+28,35,8,"#f7fff584")
-	var kick = maxf(0,g.reload-g.interval+0.15)*35
-	picture(x-kick*g.facing,y-11+sin(g.time*4)*2-kick*0.5,107,g.facing < 0)
-	if g.pulse > 0:
-		clock_icon(x,y-60,17)
 	for c in g.cards:
-		disc(c.x,c.y,16,"#ffe79970")
-		panel(c.x-8,c.y-11,16,22,3,WHITE,"#955531",1.5)
-		diamond(c.x,c.y,6,"#de3c56")
+		disc(c.x,c.y,13,"#ffe79970")
+		if c.kind == 0:
+			panel(c.x-7,c.y-10,14,20,3,WHITE,"#955531",1.5)
+			diamond(c.x,c.y,5,"#de3c56")
+		else:
+			disc(c.x,c.y,8,"#347fbc")
+			disc(c.x,c.y,6,ICE)
+			disc(c.x-2,c.y-2,2,WHITE)
 	for s in g.sparks:
-		var cy = s.y-19-s.age*58
-		if s.age < 0.2:
-			for i in range(5):
-				var a = 1.25664*i
-				diamond(s.x+cos(a)*(11+s.age*108),s.y+15+sin(a)*(11+s.age*108),5-s.age*16,WHITE)
-		txt(str(s.value),s.x+1,cy+1.6,18,INK)
-		txt(str(s.value),s.x,cy,18,WHITE)
+		var cy = s.y-14-s.age*56
+		txt(str(s.value),s.x+1,cy+1.5,16,INK)
+		txt(str(s.value),s.x,cy,16,WHITE)
 	if g.hurt > 0:
 		ring(81,678,65-75*g.hurt,"#ff5467",5)
 	hud()
-	if g.paused or g.phase == "reward" or g.phase == "won" or g.phase == "lost":
+	if g.paused or g.phase == "won" or g.phase == "lost":
 		overlay()
 
-func platform(x,y):
-	oval(x,y+9,34,22,"#38542655")
-	oval(x,y+5,32,22,"#a48552")
-	oval(x,y+1,32,22,"#fff2c7")
-	oval(x,y+1,27,18,"#d3ad68")
-	oval(x,y+1,25,16,"#faf2cb")
-	var dy = 2*sin(g.time*3.6)
-	disc(x,y-6+dy,15,"#396473")
-	disc(x,y-8+dy,15,"#318982")
-	panel(x-9,y-10+dy,18,4,2,WHITE)
-	panel(x-2,y-17+dy,4,18,2,WHITE)
+func alice_pose(x,y,face,a,kick,casting):
+	# Parent indices are returned by joint(). The wrist inherits the sleeve motion,
+	# then the watch swings separately from the grip. Feet stay rooted.
+	rig_begin(x,y,0.157,face)
+	var spine = joint(0,258,337,0.028*sin(a)-0.066*kick)
+	var head = joint(spine,267,247,0.039*sin(a-0.6)-0.08*casting)
+	var hair = joint(head,150,249,0.15*sin(a-1.2)+kick*0.16)
+	var skirt = joint(spine,260,314,0.043*sin(a-0.5))
+	var sleeve = joint(spine,208,289,0.072*sin(a)-0.08*kick+0.38*casting)
+	var watch = joint(sleeve,120,310,0.25*sin(a-0.85)-0.39*casting)
+	var hand = joint(spine,314,285,0.075*sin(a)+0.32*kick-0.22*casting)
+	var fan = joint(hand,427,225,0.12*sin(a-1)-0.34*kick)
+	part(0,"feet",[151,405,205,397,310,393,363,500,353,512,117,512,151,442])
+	part(hair,"tail",[6,211,117,220,147,239,149,265,102,280,74,324,5,313])
+	part(skirt,"skirt",[248,292,284,300,373,398,334,444,286,433,270,426,174,414,155,404,141,358,183,343])
+	part(head,"head",[78,0,352,0,358,204,350,241,330,255,301,246,244,242,221,261,137,261,100,231])
+	part(sleeve,"sleeve",[91,276,175,266,232,289,214,313,170,347,141,344,137,314,106,315,91,312])
+	part(watch,"watch",[8,322,96,306,99,313,123,317,131,306,143,324,144,348,160,384,150,443,122,477,12,476])
+	part(hand,"hand",[294,275,377,240,399,239,417,229,455,230,461,266,405,274,379,350,301,306])
+	part(fan,"cards",[360,140,498,139,506,239,451,234,425,219,402,230,377,228,360,201])
+	part(spine,"body",[175,274,236,242,303,242,338,256,301,296,282,331,237,322,223,309])
 
+
+func lumi(x,y,s,face,a):
+	var r = s*22
+	for side in [-1,1]:
+		oval(x+side*r,y-6+sin(a*3)*5,10,6,"#e8fff5")
+		oval(x+side*r,y+3,7,4,"#a4ffed")
+	disc(x,y,r+2,INK)
+	disc(x,y,r,"#329fb9")
+	oval(x,y-4,r-1,r-5,"#70eee2")
+	oval(x-8,y-12,6,3,WHITE)
+	for side in [-1,1]:
+		oval(x+face*3+side*7,y,2.4,4,INK)
+	oval(x-6,y-r-3,9,5,"#459451")
+	oval(x+6,y-r-6,7,7,"#a8de6b")
+	diamond(x,y+14,6,GOLD)
 func slime(e):
 	var x = e.x
 	var y = e.y-3
@@ -155,11 +203,11 @@ func slime(e):
 	var fill = "#57cce7"
 	var shade = "#388ada"
 	var outline = "#284e85"
-	if g.wave == 1:
+	if g.wave%3 == 1:
 		fill = "#b597fe"
 		shade = "#895cd5"
 		outline = "#412987"
-	if g.wave == 2:
+	if g.wave%3 == 2:
 		fill = "#fa91ac"
 		shade = "#df5681"
 		outline = "#862f64"
@@ -206,61 +254,107 @@ func button(x,y,w,h,title,primary):
 	txt(title,x+w*0.5,y+h*0.5-1,21,font_col)
 
 func hud():
-	panel(0,0,540,96,0,INK)
-	panel(0,93,540,3,0,GOLD)
-	txt("마법학교 정원",100,30,23)
-	txt("WAVE  "+str(g.wave+1)+" / 3",81,65,17,GOLD)
-	for i in range(3):
-		var tone = "#4b5988"
-		if i <= g.wave:
-			tone = GOLD
-		diamond(150+i*16,65,6,tone)
-	panel(239,24,126,48,24,"#131c3e")
-	heart(264,48,13,"#ff7085")
-	txt(str(int(g.life))+" / "+str(g.MAX_LIFE),316,47,20)
-	panel(381,20,71,56,15,"#354475","#5b70a9",1.5)
-	txt(str(g.speed)+"×",416,47,23)
-	panel(463,20,57,56,15,"#354475","#5b70a9",1.5)
+	panel(0,0,540,100,0,"#192344")
+	panel(0,94,540,5,0,"#af783e")
+	panel(0,94,540,2,0,GOLD)
+	# Embroidered academy shield.
+	poly([16,14,77,14,77,66,47,86,16,66],GOLD)
+	poly([19,17,74,17,74,64,47,82,19,64],"#405797")
+	star(47,44,21,GOLD)
+	diamond(47,68,5,WHITE)
+	txt("정원 실습",147,33,21)
+	stroke(91,49,211,49,"#a0865e",1)
+	diamond(214,49,4,GOLD)
+	txt(str(g.wave+1)+"교시  /  15",152,65,16,GOLD)
+	heart(254,33,11,"#ff7e91")
+	txt(str(int(g.life))+" / 5",305,32,18)
+	diamond(254,65,13,ICE)
+	txt(str(g.mana),310,64,21,ICE)
+	panel(385,20,66,55,16,"#354475","#627ab4",2)
+	txt(str(g.speed)+"×",418,47,21)
+	panel(463,20,57,55,16,"#354475","#627ab4",2)
 	for i in [481,495]:
 		panel(i,37,7,22,2,WHITE)
-	panel(0,771,540,189,0,INK)
-	panel(0,768,540,3,0,GOLD)
-	panel(0,771,540,46,0,"#323f72")
-	var hint = "＋ 발판을 눌러 앨리스의 위치를 바꿔 보세요"
-	if g.placed:
-		hint = "배치 완료   ·   원 안의 적을 자동 공격해요"
-	if g.phase == "play":
-		hint = "남은 적  %d    ·    누적 처치  %d" % [g.COUNTS[g.wave]-g.sent+g.enemies.size(),g.kills]
-	if g.upgrades.size() > 0 and g.phase == "prepare":
-		hint = "적용 중    "+ "  +  ".join(g.upgrades)
-	if g.inspected:
-		hint = "공격력 %d    ·    사거리 %d    ·    공격 간격 %.2f초" % [g.power,g.reach,g.interval]
-	if g.moving:
-		hint = "이동할 발판을 선택하세요   ·   전투 일시정지"
-	txt(hint,270,793,17,WHITE)
-	disc(65,881,47,"#465c98")
-	ring(65,881,47,GOLD,2)
-	picture(65,880,91)
-	txt("앨리스",161,851,21)
-	var skill = "회중시계  ·  준비"
-	if g.charge > 0:
-		skill = "회중시계  ·  %.1f초" % g.charge
-	if g.pulse > 0:
-		skill = "시간 감속 발동!"
-	txt(skill,207,884,16,ICE)
-	panel(127,905,158,9,4,"#111b37")
-	panel(127,905,maxf(1,158*(1-g.charge/g.SKILL_PERIOD)),9,4,ICE)
-	if g.phase == "play":
-		var move_text = "재배치  ·  1회"
-		if g.moving:
-			move_text = "이동 취소"
-		elif not g.can_move:
-			move_text = "사거리 확인"
-			if g.inspected:
-				move_text = "사거리 숨기기"
-		button(309,842,208,74,move_text,g.moving)
+	# Ribbon above the spellbook
+	panel(0,765,540,195,0,INK)
+	panel(0,764,540,3,0,GOLD)
+	var hint = "동료를 골라 소환하세요"
+	if g.pick >= 0:
+		hint = "빛나는 잔디를 눌러 "+g.NAMES[g.pick]+" 소환"
+	elif g.selected >= 0:
+		hint = "‹  명단으로   ·   개별 강화"
+	elif g.phase == "play":
+		hint = "누적 처치  "+str(g.kills)+"   ·   동료를 눌러 강화"
+	if g.sale:
+		hint = "판매하면 강화 단계도 사라져요"
+	if g.time < g.until:
+		hint = g.notice
+	txt(hint,164,793,17)
+	if g.phase == "prepare":
+		var caption = "전투 시작"
+		if (g.wave+1)%5 == 0:
+			caption = "보스전 시작"
+		button(335,773,190,40,caption,true)
 	else:
-		button(309,842,208,74,"웨이브 시작  ▶",true)
+		txt("남은 적   "+str(g.total()-g.sent+g.enemies.size()),429,791,17,GOLD)
+		panel(349,808,160,4,2,"#36487d")
+		panel(349,808,maxf(1,160*(g.sent-g.enemies.size())/g.total()),4,2,ICE)
+	panel(7,822,526,132,13,"#ac7341",GOLD,2)
+	for i in range(2):
+		var xx = 13+258*i
+		panel(xx,825,256,122,9,"#ffedc7","#d8b67c",2)
+		stroke(xx+12,936,xx+244,936,"#ddc190",1)
+		if g.selected < 0:
+			if i == g.pick:
+				panel(xx+3,828,250,115,9,"#fff7de","#38999f",3)
+			disc(xx+52,884,39,"#485984")
+			ring(xx+52,884,40,"#c29043",2)
+			if i == 0:
+				picture(xx+52,884,80)
+			else:
+				lumi(xx+52,885,1,1,0)
+			txt(g.NAMES[i]+"  "+str(g.count(i))+"/"+str(g.LIMITS[i]),xx+167,855,19,INK)
+			var tag = "카드 마법"
+			if i == 1:
+				tag = "물의 정령"
+			txt(tag,xx+167,882,15,"#7d5747")
+			diamond(xx+138,911,10,"#168ca5")
+			txt(str(g.BOOK[i][0][0]),xx+177,911,19,INK)
+	for py in [839,869,900,930]:
+		panel(262,py-4,16,8,4,"#886036")
+		panel(262,py-4,16,5,2,GOLD)
+	if g.selected >= 0:
+		var u = g.units[g.selected]
+		var stats = g.BOOK[u.kind][u.lv]
+		txt(g.NAMES[u.kind]+"   "+str(u.lv)+"강   ·   "+stats[4],141,851,16,INK)
+		var numbers = "공격 "+str(stats[1])+"    사거리 "+str(stats[2])+"    %.2f초" % stats[3]
+		var next = "최대 강화"
+		var cost = "MAX"
+		var can = false
+		if u.lv+1 < g.BOOK[u.kind].size():
+			var after = g.BOOK[u.kind][u.lv+1]
+			next = "다음   "+after[4]
+			numbers = "공격 "+str(stats[1])+"→"+str(after[1])+"   거리 "+str(stats[2])+"→"+str(after[2])
+			cost = str(after[0])
+			can = after[0] <= g.mana
+		txt(numbers,141,884,15,"#674436")
+		txt(next,141,915,16,"#216874")
+		panel(279,838,84,95,10,"#874356")
+		var sell_label = "판매"
+		if g.sale:
+			sell_label = "확인"
+		txt(sell_label,321,866,17)
+		txt("+"+str(g.refund(u)),321,904,16,GOLD)
+		var tone = "#566285"
+		if can:
+			tone = "#176e78"
+		panel(371,838,148,95,10,tone)
+		if g.sale:
+			txt("취소",445,886,19)
+		else:
+			txt("주문 강화",445,865,18)
+			diamond(397,904,8,ICE)
+			txt(cost,445,904,21,ICE)
 
 func overlay():
 	panel(0,0,540,960,0,"#101632ac")
@@ -275,25 +369,6 @@ func overlay():
 		button(118,380,304,56,mute_text,false)
 		button(118,454,304,62,"계속하기",true)
 		button(118,537,304,59,"처음부터",false)
-	elif g.phase == "reward":
-		txt("웨이브 "+str(g.wave+1)+" 돌파!",270,322,27,GOLD)
-		txt("이번 전투에서 사용할 강화를 골라 주세요",270,361,17)
-		var names = ["강화 카드","별빛 폭발"]
-		var desc = ["공격력  +7","주변 적에 피해 7"]
-		if g.wave == 1:
-			names = ["속사","먼 시야"]
-			desc = ["공격 간격  28% 감소","사거리  +56"]
-		for i in range(2):
-			var x = 162+i*216
-			panel(x-99,393,198,185,17,"#354779","#819bd7",2)
-			if i == 0:
-				diamond(x,437,25,"#ff8686")
-				diamond(x,437,13,WHITE)
-			else:
-				star(x,437,27,ICE)
-			txt(names[i],x,489,23,GOLD)
-			txt(desc[i],x,534,17)
-		txt("다음 웨이브 전에 재배치할 수 있어요",270,607,15,SUB)
 	else:
 		var title = "정원 방어 실패"
 		if g.phase == "won":

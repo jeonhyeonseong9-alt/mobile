@@ -62,7 +62,7 @@ func picture(x,y,side,mirror=false):
 	draw_set_transform(Vector2.ZERO)
 
 func backdrop():
-	draw_texture_rect(GARDEN,Rect2(0,96,540,675),false)
+	draw_texture_rect(GARDEN,Rect2(0,25,540,740),false)
 
 func diamond(x,y,r,col):
 	poly([x,y-r,x+r*0.75,y,x,y+r,x-r*0.75,y],col)
@@ -90,3 +90,29 @@ func clock_icon(x,y,r):
 	stroke(x,y,x-r*0.42,y-r*0.36,INK,2.5)
 	stroke(x,y,x+r*0.3,y-r*0.47,INK,2.5)
 	disc(x,y,2.1,INK)
+
+# Indexed cutout mesh: source coordinates are the bind pose in alice.webp.
+# Each joint inherits the transform of its parent. Cache UVs and triangles once.
+var meshes = {}
+var joints = []
+func rig_begin(x,y,scale_factor,face):
+	joints = [Transform2D(0,Vector2(x,y)).scaled_local(Vector2(face*scale_factor,scale_factor)).translated_local(Vector2(-256,-315))]
+
+func joint(parent,x,y,angle):
+	var pivot = Vector2(x,y)
+	joints.append(joints[parent].translated_local(pivot).rotated_local(angle).translated_local(-pivot))
+	return joints.size()-1
+
+func part(j,tag,coords):
+	if not meshes.has(tag):
+		var pts = PackedVector2Array()
+		var uv = PackedVector2Array()
+		for i in range(0,coords.size(),2):
+			var v = Vector2(coords[i],coords[i+1])
+			pts.append(v)
+			uv.append(v/512.0)
+		meshes[tag] = [pts,uv,Geometry2D.triangulate_polygon(pts)]
+	var m = meshes[tag]
+	draw_set_transform_matrix(joints[j])
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(),m[2],m[0],PackedColorArray([Color.WHITE]),m[1],PackedInt32Array(),PackedFloat32Array(),ALICE.get_rid())
+	draw_set_transform_matrix(Transform2D.IDENTITY)
