@@ -2,6 +2,12 @@
 
 [실행과 조작](../README.md) · [장기 기획](GAME_DESIGN.md)
 
+## 동료 수집과 성장 · PC 진행 중
+
+- 순서는 동료 데이터 분리, 알 획득과 부화, 보관함, 편성, 성장, 저장과 불러오기다.
+- 대상 경로는 data/**, scripts/**, tests/smoke.gd와 신규 tests/progress.gd, project.godot, README.md다. assets/**는 수정하지 않는다.
+- ChatGPT의 몬스터와 보스 그래픽 작업과는 경로가 겹치지 않는다.
+
 ## 앨리스 전투 연결 · PC 구현 완료
 
 - [아트 인계](ART.md) 요청에 따라 scripts/game.gd에서 배치마다 Alice.tscn을 한 번 생성한다. 발밑을 그림자에 맞추고 판매 확정과 재시작 시 해제한다. scripts/paint.gd의 구형 메시와 game.gd의 alice_pose()를 제거했다. scripts/foreground.gd와 해당 .uid를 추가해 강화 표시, 투사체와 UI가 파츠 위에 보이도록 했다.
