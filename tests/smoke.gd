@@ -9,6 +9,55 @@ func check(ok, what):
 func _initialize():
 	run.call_deferred()
 
+func check_alice(s):
+	s.restart()
+	s.tap(142,280)
+	var u = s.g.units[0]
+	var player: AnimationPlayer = s.players[u.id]
+	var rig = player.get_parent()
+	check(rig.scene_file_path == "res://assets/alice_rig/Alice.tscn", "art scene")
+	check(rig.position == Vector2(u.x, u.y+14), "feet on shadow")
+	check(player.current_animation == "idle", "idle after deployment")
+	s.g.start()
+	s.g.advance(s.g.STEP)
+	check(player.current_animation == "attack", "attack on first shot")
+	check(rig.scale.x < 0, "face left")
+	s.g.advance(0.1)
+	var at := player.current_animation_position
+	s.tap(490,42)
+	s.g.advance(0.1)
+	check(player.current_animation_position == at, "freeze pose on pause")
+	s.tap(200,480)
+	s.tap(418,47)
+	s.g.advance(0.1)
+	check(is_equal_approx(player.current_animation_position-at,0.2), "double speed")
+	s.g.advance(0.1)
+	check(player.current_animation == "idle", "attack returns to idle")
+	s.g.mana = 9999
+	s.g.selected = 0
+	for i in 5:
+		s.g.upgrade()
+	s.g.spawn()
+	var target = s.g.enemies.back()
+	target.x = u.x+30
+	target.y = u.y
+	target.d = 100
+	u.cool = 0
+	s.g.attack(u)
+	check(rig.scale.x > 0, "face right")
+	check(player.current_animation == "skill" and target.stop > 0, "watch takes priority over simultaneous shot")
+	s.g.enemies.clear()
+	s.g.cards.clear()
+	s.g.phase = "prepare"
+	s.g.advance(0.25)
+	check(player.current_animation == "skill", "watch still playing")
+	s.g.advance(0.25)
+	check(player.current_animation == "idle", "watch returns to idle")
+	s.tap(315,882)
+	check(not rig.is_queued_for_deletion(), "sale confirmation retains rig")
+	s.tap(315,882)
+	check(s.players.is_empty() and rig.is_queued_for_deletion(), "sale releases rig")
+
 func run():
 	var s = load("res://main.tscn").instantiate()
 	root.add_child(s)
@@ -65,15 +114,15 @@ func run():
 	s.g.advance(0.25)
 	s.g.advance(0.25)
 	await process_frame
-	check(s.meshes.size()==9,"nine rig parts")
-	for mesh in s.meshes.values():
-		check(mesh[2].size()>0,"mesh triangulation")
+	check(s.players.size()==3,"three independent Alice rigs")
 	s.tap(490,42)
 	var at=s.g.time
 	s.g.advance(0.2)
 	check(s.g.time==at,"pause")
 	s.tap(200,555)
 	check(s.g.mana==520 and s.g.units.is_empty(),"restart")
+	check(s.players.is_empty(),"restart clears rigs")
+	check_alice(s)
 	var g=Battle.new()
 	g.deploy(90,280)
 	g.start()

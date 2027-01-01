@@ -1,5 +1,10 @@
 extends RefCounted
 
+signal deployed(unit)
+signal sold(id: int)
+signal action(unit, clip: StringName)
+signal stepped(dt: float)
+
 # Coordinates in the 540 × 960 design space. The garden and combat share this route.
 # Cost, power, range, interval, ability at this rank. Rank 0 is the summon.
 const BOOK = [
@@ -150,6 +155,7 @@ func deploy(x,y):
 	units.append({"cell":id,"x":x,"y":y,"kind":pick,"id":serial,"lv":0,"spent":cost,"cool":0.0,"clock":0.0,"cast":0.0,"face":1,"flash":0.45})
 	dismiss()
 	selected = units.size()-1
+	deployed.emit(units[selected])
 	cues.append("place")
 
 func upgrade():
@@ -180,6 +186,7 @@ func sell():
 		sale = true
 		return
 	mana += refund(units[selected])
+	sold.emit(units[selected].id)
 	units.remove_at(selected)
 	dismiss()
 	cues.append("place")
@@ -230,6 +237,7 @@ func attack(u):
 			targets.insert(j,e)
 	if targets.is_empty():
 		return
+	u.face = -1 if targets[0].x < u.x else 1
 	if magic and u.clock <= 0:
 		for e in targets:
 			if u.lv == 5:
@@ -237,12 +245,11 @@ func attack(u):
 			e.slow = 2.7
 		u.clock = 6.0
 		u.cast = 0.76
+		action.emit(u, &"skill")
 		cues.append("skill")
 	if u.cool > 0:
 		return
-	u.face = 1
-	if targets[0].x < u.x:
-		u.face = -1
+	action.emit(u, &"attack")
 	var shots = 1
 	var radius = 0
 	if u.kind == 0 and u.lv >= 2:
@@ -301,6 +308,7 @@ func advance(seconds):
 
 func tick(dt):
 	time += dt
+	stepped.emit(dt)
 	hurt = maxf(0,hurt-dt)
 	for u in units:
 		u.flash = maxf(0,u.flash-dt)
