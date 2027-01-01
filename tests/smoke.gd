@@ -13,7 +13,19 @@ func run():
 	var s = load("res://main.tscn").instantiate()
 	root.add_child(s)
 	await process_frame
-	s.tap(246,198)
+	check(s.g.cells.size()==31,"cell count")
+	for c in s.g.cells:
+		check(s.g.cell_at(c.x-31,c.y+27)==c.id,"tile bottom left")
+		check(s.g.cell_at(c.x+31,c.y-27)==c.id,"tile top right")
+		var probe=Battle.new()
+		probe.deploy(c.x+19,c.y-11)
+		check(probe.units[0].x==c.x and probe.units[0].y==c.y,"center snap")
+		probe.ready_unit(1)
+		probe.deploy(c.x,c.y)
+		check(probe.mana==220 and probe.units.size()==1,"occupied cell should cost nothing")
+	s.tap(206,217)
+	s.tap(334,310)
+	s.tap(246,155)
 	check(s.g.units.is_empty(),"road blocked")
 	var t = InputEventScreenTouch.new()
 	t.pressed = true
@@ -21,6 +33,13 @@ func run():
 	s._input(t)
 	await process_frame
 	check(s.g.units.size()==1 and s.g.mana==220,"summon")
+	s.g.ready_unit(1)
+	s.tap(301,273)
+	check(s.g.units.size()==2 and s.g.units[1].x==270,"adjacent cell")
+	s.tap(302,273)
+	check(s.g.selected==0,"boundary selection")
+	s.restart()
+	s.tap(315,280)
 	s.tap(438,889)
 	check(s.g.units[0].lv==1 and s.g.mana==10,"upgrade")
 	s.tap(438,889)
@@ -32,7 +51,7 @@ func run():
 	s.g.mana=20000
 	for i in 5:
 		s.g.ready_unit(i%2)
-		s.g.deploy([315,198,285,418,155][i],[280,275,462,457,616][i])
+		s.g.deploy([315,198,285,456,155][i],[280,275,462,457,616][i])
 	for k in 2:
 		s.g.ready_unit(k)
 		s.g.deploy(76,275)
@@ -72,7 +91,7 @@ func run():
 			for i in range(1 if not win else 5):
 				if i>=g.units.size():
 					g.ready_unit(i%2)
-					g.deploy([314,228,200,331,402][i],[280,278,459,616,445][i])
+					g.deploy([314,228,200,331,455][i],[280,278,459,616,445][i])
 				if i<g.units.size() and win:
 					g.selected=i
 					for j in 5:

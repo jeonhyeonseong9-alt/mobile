@@ -77,13 +77,11 @@ func tap(x,y):
 		else:
 			g.ready_unit(0 if x < 270 else 1)
 		return
-	for i in range(g.units.size()):
-		var u = g.units[i]
-		if g.dist(x,y,u.x,u.y-5) < 37:
-			g.dismiss()
-			g.selected = i
-			return
-	if g.pick >= 0:
+	var index = g.occupant(g.cell_at(x,y))
+	if index >= 0:
+		g.dismiss()
+		g.selected = index
+	elif g.pick >= 0:
 		g.deploy(x,y)
 	else:
 		g.dismiss()
@@ -93,32 +91,35 @@ func _draw():
 
 func paint_game():
 	if g.pick >= 0:
-		for b in g.BEDS:
-			panel(b[0]-13,b[1]-13,b[2]-b[0]+26,b[3]-b[1]+26,16,"#ddffc036","#fff8bd",2)
-			for j in range(4):
-				var px = b[0]+15+j*(b[2]-b[0]-30)/3
-				var py = (b[1]+b[3])*0.5
-				var free = true
-				for u in g.units:
-					if g.dist(u.x,u.y,px,py)<78:
-						free = false
-				if free:
-					disc(px,py,13,"#226a5899")
-					panel(px-7,py-1.5,14,3,1,WHITE)
-					panel(px-1.5,py-7,3,14,1,WHITE)
+		for c in g.cells:
+			if g.occupant(c.id) < 0:
+				var px = c.x
+				var py = c.y
+				var alpha = 3.5+0.8*sin(g.time*3)
+				stroke(px-alpha,py,px+alpha,py,"#fbffdebb",1.8)
+				stroke(px,py-alpha,px,py+alpha,"#fbffdebb",1.8)
 	if g.selected >= 0:
 		var chosen = g.units[g.selected]
 		var reach = g.BOOK[chosen.kind][chosen.lv][2]
 		disc(chosen.x,chosen.y,reach,"#5487e437")
 		ring(chosen.x,chosen.y,reach,"#f6ffffdf",2)
-	for u in g.units:
+	for e in g.enemies:
+		slime(e)
+	for c in g.cells:
+		var index = g.occupant(c.id)
+		if index < 0:
+			continue
+		var u = g.units[index]
 		var x = u.x
-		var y = u.y
+		var y = u.y-4
+		if index == g.selected:
+			panel(x-31,y-23,62,54,3,"#ffed8535","#fff0a2",2.5)
 		var a = g.time*3.6+u.id*1.42
 		var elapsed = g.BOOK[u.kind][u.lv][3]-u.cool
 		var kick = maxf(0,1-elapsed/0.32)*cos(elapsed*6)
 		var casting = sin(u.cast*PI/0.76)
-		oval(x,y+23,31,9,"#29385461")
+		oval(x+2,y+18,25,7,"#263a4580")
+		oval(x,y+16,19,5,"#ffe897b0")
 		if u.cast > 0:
 			var radius = (1-u.cast/0.8)*g.BOOK[u.kind][u.lv][2]
 			disc(x,y,radius,"#73cfff32")
@@ -129,17 +130,15 @@ func paint_game():
 		if u.kind == 0:
 			alice_pose(x,y,u.face,a,kick,casting)
 		else:
-			lumi(x,y-4+sin(a)*4,1+kick*0.13,u.face,a)
+			lumi(x,y-2+sin(a)*2,0.84+kick*0.11,u.face,a)
 		if u.flash > 0:
 			for j in range(5):
 				diamond(x+cos(j*1.23)*32,y-50+u.flash*100+sin(j*1.2)*10,6,GOLD)
-		panel(x-14,y+21,28,17,8,INK,GOLD,1)
-		txt(str(u.lv),x,y+29,12)
+		panel(x+9,y+13,19,16,6,INK,GOLD,1)
+		txt(str(u.lv),x+18,y+20,11)
 		if u.clock > 0:
-			panel(x-15,y+38,30,3,1,INK)
-			panel(x-15,y+38,maxf(1,(1-u.clock/6)*30),3,1,ICE)
-	for e in g.enemies:
-		slime(e)
+			panel(x-23,y+24,30,3,1,INK)
+			panel(x-23,y+24,maxf(1,(1-u.clock/6)*30),3,1,ICE)
 	for c in g.cards:
 		disc(c.x,c.y,13,"#ffe79970")
 		if c.kind == 0:
@@ -154,7 +153,7 @@ func paint_game():
 		txt(str(s.value),s.x+1,cy+1.5,16,INK)
 		txt(str(s.value),s.x,cy,16,WHITE)
 	if g.hurt > 0:
-		ring(81,678,65-75*g.hurt,"#ff5467",5)
+		ring(81,663,65-75*g.hurt,"#ff5467",5)
 	hud()
 	if g.paused or g.phase == "won" or g.phase == "lost":
 		overlay()
@@ -162,7 +161,7 @@ func paint_game():
 func alice_pose(x,y,face,a,kick,casting):
 	# Parent indices are returned by joint(). The wrist inherits the sleeve motion,
 	# then the watch swings separately from the grip. Feet stay rooted.
-	rig_begin(x,y,0.157,face)
+	rig_begin(x,y,0.123,face)
 	var spine = joint(0,258,337,0.028*sin(a)-0.066*kick)
 	var head = joint(spine,267,247,0.039*sin(a-0.6)-0.08*casting)
 	var hair = joint(head,150,249,0.15*sin(a-1.2)+kick*0.16)
@@ -280,7 +279,7 @@ func hud():
 	panel(0,764,540,3,0,GOLD)
 	var hint = "동료를 골라 소환하세요"
 	if g.pick >= 0:
-		hint = "빛나는 잔디를 눌러 "+g.NAMES[g.pick]+" 소환"
+		hint = "빈 잔디 칸에 "+g.NAMES[g.pick]+" 소환"
 	elif g.selected >= 0:
 		hint = "‹  명단으로   ·   개별 강화"
 	elif g.phase == "play":

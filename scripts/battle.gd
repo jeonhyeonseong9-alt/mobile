@@ -8,7 +8,13 @@ const BOOK = [
 ]
 const NAMES = ["앨리스","루미"]
 const LIMITS = [3,2]
-const BEDS = [[67,264,356,306],[177,435,469,475],[68,603,334,637]]
+# 1 = buildable high ground. Missing rows leave room for the lower road.
+const GRID = [[1,1,0,1,1,1,0],[1,1,1,1,1,1,0],[0,0,0,0,0,0,0],[0,1,1,1,1,1,1],[0,0,1,1,1,0,1],[0,0,0,0,0,0,0],[1,1,1,1,1,1,0],[0,1,1,0,1,1,0]]
+const TILE_W = 64
+const TILE_H = 56
+const LEFT = 46
+const TOP = 189
+var cells = []
 const HEALTH = [15,28,45,69,88,120,159,210,262,318,396,475,570,680,825]
 const MAX_LIFE = 5
 const STEP = 1.0/60.0
@@ -41,20 +47,39 @@ var until = 0.0
 var serial = 0
 
 func _init():
-	point(78, 199)
-	point(385, 199)
-	bend(385, 252, -90, 90)
-	point(438, 314)
-	bend(385, 314, 0, 90)
-	point(154, 367)
-	bend(154, 420, -90, -90)
-	point(101, 483)
-	bend(154, 483, 180, -90)
-	point(366, 536)
-	bend(366, 589, -90, 90)
-	point(419, 643)
-	bend(366, 643, 0, 90)
-	point(81, 696)
+	for row in range(GRID.size()):
+		for col in range(GRID[row].size()):
+			if raised(row,col):
+				cells.append({"x":LEFT+(col+0.5)*TILE_W,"y":TOP+(row+0.5)*TILE_H,"col":col,"row":row,"id":cells.size()})
+	point(78,155)
+	point(421,155)
+	bend(421,196,-90,90)
+	point(462,289)
+	bend(421,289,0,90)
+	point(119,330)
+	bend(119,371,-90,-90)
+	point(78,457)
+	bend(119,457,180,-90)
+	point(421,498)
+	bend(421,539,-90,90)
+	point(462,640)
+	bend(421,640,0,90)
+	point(81,681)
+
+func raised(row,col):
+	return row >= 0 and row < GRID.size() and col >= 0 and col < GRID[row].size() and GRID[row][col] == 1
+
+func cell_at(x,y):
+	for c in cells:
+		if x >= c.x-TILE_W*0.5 and x < c.x+TILE_W*0.5 and y >= c.y-TILE_H*0.5 and y < c.y+TILE_H*0.5:
+			return c.id
+	return -1
+
+func occupant(id):
+	for i in range(units.size()):
+		if units[i].cell == id:
+			return i
+	return -1
 
 func point(x, y):
 	if road.size() > 0:
@@ -65,7 +90,7 @@ func point(x, y):
 func bend(x, y, first, sweep):
 	for i in range(1,13):
 		var a = (first + sweep*i/12.0)*PI/180.0
-		point(x+53*cos(a), y+53*sin(a))
+		point(x+41*cos(a), y+41*sin(a))
 
 func dist(x, y, tx, ty):
 	return sqrt((x-tx)*(x-tx)+(y-ty)*(y-ty))
@@ -111,22 +136,18 @@ func deploy(x,y):
 	var cost = BOOK[pick][0][0]
 	if mana < cost or count(pick) >= LIMITS[pick]:
 		return
-	var valid = false
-	for b in BEDS:
-		if x >= b[0]-16 and x <= b[2]+16 and y >= b[1]-16 and y <= b[3]+16:
-			x = clampf(x,b[0],b[2])
-			y = clampf(y,b[1],b[3])
-			valid = true
-	if not valid:
-		message("빛나는 잔디 위를 눌러 주세요")
+	var id = cell_at(x,y)
+	if id < 0:
+		message("체스판의 빈 잔디 칸을 선택하세요")
 		return
-	for u in units:
-		if dist(x,y,u.x,u.y) < 78:
-			message("다른 동료와 조금 더 떨어뜨려 주세요")
-			return
+	if occupant(id) >= 0:
+		message("이미 배치된 칸이에요")
+		return
+	x = cells[id].x
+	y = cells[id].y
 	mana -= cost
 	serial += 1
-	units.append({"x":x,"y":y,"kind":pick,"id":serial,"lv":0,"spent":cost,"cool":0.0,"clock":0.0,"cast":0.0,"face":1,"flash":0.45})
+	units.append({"cell":id,"x":x,"y":y,"kind":pick,"id":serial,"lv":0,"spent":cost,"cool":0.0,"clock":0.0,"cast":0.0,"face":1,"flash":0.45})
 	dismiss()
 	selected = units.size()-1
 	cues.append("place")
@@ -189,7 +210,7 @@ func spawn():
 		pace *= 1.32
 		hp = int(hp*0.78)
 	serial += 1
-	enemies.append({"x":78.0,"y":199.0,"hp":hp,"maxhp":hp,"speed":pace,"d":0.0,"seg":1,"slow":0.0,"stop":0.0,"hit":0.0,"boss":boss,"id":serial,"reserved":0})
+	enemies.append({"x":78.0,"y":155.0,"hp":hp,"maxhp":hp,"speed":pace,"d":0.0,"seg":1,"slow":0.0,"stop":0.0,"hit":0.0,"boss":boss,"id":serial,"reserved":0})
 	sent += 1
 	spawn_in += 1.04-wave*0.029
 
