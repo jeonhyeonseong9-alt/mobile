@@ -1,0 +1,464 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/alice_rig/BootR.webp" id="1_jh1ah"]
+[ext_resource type="Texture2D" path="res://assets/alice_rig/BootL.webp" id="2_78cm8"]
+[ext_resource type="Texture2D" path="res://assets/alice_rig/Torso.webp" id="3_2ifxk"]
+[ext_resource type="Texture2D" path="res://assets/alice_rig/Skirt.webp" id="4_5l1hq"]
+[ext_resource type="Texture2D" path="res://assets/alice_rig/Head.webp" id="5_ab3pj"]
+[ext_resource type="Texture2D" path="res://assets/alice_rig/Cap.webp" id="6_uk08a"]
+[ext_resource type="Texture2D" path="res://assets/alice_rig/Ponytail.webp" id="7_5go5r"]
+[ext_resource type="Texture2D" path="res://assets/alice_rig/WatchArm.webp" id="8_vv7j2"]
+[ext_resource type="Texture2D" path="res://assets/alice_rig/Watch.webp" id="9_ocofd"]
+[ext_resource type="Texture2D" path="res://assets/alice_rig/CardArm.webp" id="10_n5vmi"]
+[ext_resource type="Texture2D" path="res://assets/alice_rig/Cards.webp" id="11_4fcnk"]
+
+[sub_resource type="Animation" id="Animation_mrjfg"]
+length = 0.01
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Torso/Head:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Torso/Head/Ponytail:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Torso/WatchArm:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Torso/WatchArm/Watch:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Torso/CardArm:rotation")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Torso/CardArm/Cards:rotation")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Torso/Skirt:rotation")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+
+[sub_resource type="Animation" id="Animation_xdapm"]
+length = 0.36
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Torso/Head:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.16, 0.24, 0.36),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.017453292519943295, -0.017453292519943295, -0.008726646259971648, 0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Torso/Head/Ponytail:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.16, 0.24, 0.36),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.05235987755982989, 0.06981317007977318, 0.03490658503988659, 0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Torso/WatchArm:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.16, 0.24, 0.36),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.017453292519943295, -0.017453292519943295, 0.0, 0.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Torso/WatchArm/Watch:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.16, 0.24, 0.36),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.05235987755982989, 0.08726646259971647, 0.05235987755982989, 0.0]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Torso/CardArm:rotation")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.16, 0.24, 0.36),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.10471975511965978, 0.10471975511965978, 0.03490658503988659, 0.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Torso/CardArm/Cards:rotation")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.16, 0.24, 0.36),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.15707963267948966, 0.24434609527920614, 0.08726646259971647, 0.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Torso/Skirt:rotation")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.1, 0.16, 0.24, 0.36),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.006981317007977318, 0.008726646259971648, 0.005235987755982988, 0.0]
+}
+
+[sub_resource type="Animation" id="Animation_wwfs2"]
+length = 2.2
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Torso/Head:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.55, 1.1, 1.65, 2.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.011344640137963142, 0.0, 0.011344640137963142, 0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Torso/Head/Ponytail:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.55, 1.1, 1.65, 2.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.03490658503988659, 0.06981317007977318, -0.017453292519943295, 0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Torso/WatchArm:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.55, 1.1, 1.65, 2.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.008726646259971648, 0.0, -0.008726646259971648, 0.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Torso/WatchArm/Watch:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.55, 1.1, 1.65, 2.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.05235987755982989, 0.0, 0.05235987755982989, 0.0]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Torso/CardArm:rotation")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.55, 1.1, 1.65, 2.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.017453292519943295, -0.006981317007977318, 0.008726646259971648, 0.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Torso/CardArm/Cards:rotation")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.55, 1.1, 1.65, 2.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.03490658503988659, 0.05235987755982989, -0.017453292519943295, 0.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Torso/Skirt:rotation")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.55, 1.1, 1.65, 2.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.004363323129985824, 0.0, -0.004363323129985824, 0.0]
+}
+
+[sub_resource type="Animation" id="Animation_yemx1"]
+length = 0.92
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Torso/Head:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.38, 0.55, 0.76, 0.92),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.017453292519943295, -0.017453292519943295, -0.017453292519943295, 0.0, 0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Torso/Head/Ponytail:rotation")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.38, 0.55, 0.76, 0.92),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.06981317007977318, 0.08726646259971647, 0.03490658503988659, -0.03490658503988659, 0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Torso/WatchArm:rotation")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.38, 0.55, 0.76, 0.92),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.03490658503988659, 0.17453292519943295, 0.15707963267948966, 0.017453292519943295, 0.0]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Torso/WatchArm/Watch:rotation")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.38, 0.55, 0.76, 0.92),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.08726646259971647, -0.29670597283903605, -0.10471975511965978, 0.08726646259971647, 0.0]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Torso/CardArm:rotation")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.38, 0.55, 0.76, 0.92),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.03490658503988659, -0.06981317007977318, -0.05235987755982989, 0.0, 0.0]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Torso/CardArm/Cards:rotation")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.38, 0.55, 0.76, 0.92),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.06981317007977318, 0.12217304763960307, 0.06981317007977318, 0.0, 0.0]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Torso/Skirt:rotation")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 0.18, 0.38, 0.55, 0.76, 0.92),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, -0.005235987755982988, 0.008726646259971648, 0.005235987755982988, 0.0, 0.0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_nawj7"]
+_data = {
+&"RESET": SubResource("Animation_mrjfg"),
+&"attack": SubResource("Animation_xdapm"),
+&"idle": SubResource("Animation_wwfs2"),
+&"skill": SubResource("Animation_yemx1")
+}
+
+[node name="Alice" type="Node2D" unique_id=5083592]
+
+[node name="BootR" type="Sprite2D" parent="." unique_id=1562133308]
+z_as_relative = false
+position = Vector2(-58, -90)
+texture = ExtResource("1_jh1ah")
+centered = false
+offset = Vector2(-41, -5)
+
+[node name="BootL" type="Sprite2D" parent="." unique_id=1593477292]
+z_as_relative = false
+position = Vector2(45, -76)
+texture = ExtResource("2_78cm8")
+centered = false
+offset = Vector2(-30, -4)
+
+[node name="Torso" type="Sprite2D" parent="." unique_id=1919185578]
+z_index = 5
+z_as_relative = false
+position = Vector2(12, -189)
+texture = ExtResource("3_2ifxk")
+centered = false
+offset = Vector2(-85, -76)
+
+[node name="Skirt" type="Sprite2D" parent="Torso" unique_id=1308791871]
+z_index = 2
+z_as_relative = false
+position = Vector2(2, -1)
+texture = ExtResource("4_5l1hq")
+centered = false
+offset = Vector2(-122, -15)
+
+[node name="Head" type="Sprite2D" parent="Torso" unique_id=1774029165]
+z_index = 6
+z_as_relative = false
+position = Vector2(6, -71)
+texture = ExtResource("5_ab3pj")
+centered = false
+offset = Vector2(-187, -171)
+
+[node name="Cap" type="Sprite2D" parent="Torso/Head" unique_id=7651754]
+z_index = 7
+z_as_relative = false
+position = Vector2(-19, -156)
+texture = ExtResource("6_uk08a")
+centered = false
+offset = Vector2(-106, -81)
+
+[node name="Ponytail" type="Sprite2D" parent="Torso/Head" unique_id=60238600]
+z_index = 1
+z_as_relative = false
+position = Vector2(-125, 3)
+texture = ExtResource("7_5go5r")
+centered = false
+offset = Vector2(-116, -16)
+
+[node name="WatchArm" type="Sprite2D" parent="Torso" unique_id=199182660]
+z_index = 4
+z_as_relative = false
+position = Vector2(-50, -25)
+texture = ExtResource("8_vv7j2")
+centered = false
+offset = Vector2(-113, -18)
+
+[node name="Watch" type="Sprite2D" parent="Torso/WatchArm" unique_id=2117858855]
+z_index = 3
+z_as_relative = false
+position = Vector2(-88, 20)
+texture = ExtResource("9_ocofd")
+centered = false
+offset = Vector2(-106, -8)
+
+[node name="CardArm" type="Sprite2D" parent="Torso" unique_id=2066962553]
+z_index = 4
+z_as_relative = false
+position = Vector2(53, -29)
+texture = ExtResource("10_n5vmi")
+centered = false
+offset = Vector2(-17, -68)
+
+[node name="Cards" type="Sprite2D" parent="Torso/CardArm" unique_id=1581679481]
+z_index = 5
+z_as_relative = false
+position = Vector2(116, -63)
+texture = ExtResource("11_4fcnk")
+centered = false
+offset = Vector2(-71, -80)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=15767995]
+libraries/ = SubResource("AnimationLibrary_nawj7")
+autoplay = &"idle"
+next/attack = &"idle"
+next/skill = &"idle"
